@@ -171,6 +171,26 @@ router.post('/:id/start', adminOnly, loadContest, async (req, res) => {
   res.redirect('/coding/contests/' + c._id);
 });
 
+// 🔁 Түвшин тогтоох contest-ийг дахин өгүүлэх: шинэ эхлэх цагаас тооцно — өмнөх илгээлтүүд (бодсон бодлого) тооцогдохгүй,
+// бүх бодлого «бодоогүй» төлөвтэй эхэлнэ. Дүнг дахин баталгаажуулахад түвшин шинэ оноогоор тогтоно (буурахгүй).
+router.post('/:id/restart', adminOnly, loadContest, async (req, res) => {
+  const c = req.contest;
+  if (c.kind !== 'placement' || !['ended', 'finalized'].includes(req.state)) return res.redirect('/coding/contests/' + c._id);
+  const problems = await contestProblems(c._id);
+  const bad = problems.filter((p) => !p.testCount || !String(p.statement || '').trim());
+  if (!problems.length || bad.length) {
+    flash(req, 'error', !problems.length ? 'Contest-д бодлого нэмнэ үү.' : `Тест эсвэл өгүүлбэргүй бодлого: ${bad.map((p) => p.letter + '. ' + p.title).join(', ')}`);
+    return res.redirect('/coding/contests/' + c._id);
+  }
+  const now = new Date();
+  c.startAt = now;
+  c.endAt = new Date(+now + c.durationMin * 60000);
+  c.finalizedAt = null;
+  await c.save();
+  flash(req, 'success', `Түвшин тогтоох contest дахин эхэллээ (${c.durationMin} минут). Өмнө бодсон бодлогууд тооцогдохгүй — бүгд шинээр эхэлнэ.`);
+  res.redirect('/coding/contests/' + c._id);
+});
+
 router.post('/:id/end', adminOnly, loadContest, async (req, res) => {
   const c = req.contest;
   if (req.state === 'running') {

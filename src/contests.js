@@ -86,7 +86,8 @@ async function contestStandings(contest, problems) {
 function ratingChanges(contest, rows, maxScore) {
   return rows.filter((r) => r.participated && !r.excluded).map((r) => {
     const before = r.student.ratingPoints || 0;
-    const placement = contest.kind === 'placement' && !r.student.placementDone;
+    // Түвшин тогтоох contest: анх болон дахин өгсөн ч түвшинг энэ оноогоор тогтооно (буурахгүй, давхар нэмэгдэхгүй)
+    const placement = contest.kind === 'placement';
     let after;
     let tier = null;
     if (placement) {

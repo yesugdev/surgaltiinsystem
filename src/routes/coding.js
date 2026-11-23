@@ -94,13 +94,18 @@ function paginate(list, pageParam) {
   return { items: list.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), page, pages, total: list.length, from: (page - 1) * PAGE_SIZE + 1 };
 }
 
+/** Амархнаас хүнд рүү: хүндийн зэрэг → (тэнцвэл) бодлогын дугаар; дугааргүй (ноорог) нь тухайн зэргийнхээ сүүлд */
+const DIFF_ORDER = { easy: 0, medium: 1, hard: 2 };
+const byDifficulty = (a, b) => (DIFF_ORDER[a.difficulty] ?? 0) - (DIFF_ORDER[b.difficulty] ?? 0)
+  || (a.number ?? Infinity) - (b.number ?? Infinity) || a.createdAt - b.createdAt;
+
 router.get('/', mainOnly, async (req, res) => {
   const u = req.user;
   if (isStaff(u)) {
     // Үндсэн тэмцээн (сэдэвтэй бодлого Гүнзгий бэлтгэлд удирдагдана)
     const all = await Problem.find({ ...problemOwnerFilter(u), topic: null, contest: null }).select('-statement -refCode -generatorCode').lean();
-    // №1 эхэнд; дугааргүй (ноорог) нь сүүлд, үүссэн дарааллаар
-    all.sort((a, b) => (a.number ?? Infinity) - (b.number ?? Infinity) || a.createdAt - b.createdAt);
+    // Амархнаас хүнд рүү, нэг зэрэгт №-ээр
+    all.sort(byDifficulty);
     const pager = paginate(all, req.query.page);
     const problems = pager.items;
     const ids = problems.map((p) => p._id);
@@ -127,6 +132,7 @@ router.get('/', mainOnly, async (req, res) => {
 
   // Сурагч: бүх нийтлэгдсэн бодлого (хуудаслан) + зэрэглэл (contest-оор), зоос, contest-ууд
   const all = await Problem.find({ published: true, topic: null, contest: null }).select('number title difficulty startAt endAt testCount timeLimitMs languages createdAt').sort({ number: 1, createdAt: 1 }).lean();
+  all.sort(byDifficulty);
   const mine = await bestScores(all.map((p) => p._id), { user: u._id });
   const mineMap = new Map(mine.map((m) => [String(m._id.p), m]));
   const pager = paginate(all, req.query.page);
@@ -481,7 +487,7 @@ router.get('/:id', loadProblem, async (req, res) => {
   const p = req.problem;
   const [samples, mySubs] = await Promise.all([
     ProblemTest.find({ problem: p._id, sample: true }).sort({ order: 1 }).select('input output').lean(),
-    CodeSubmission.find({ problem: p._id, user: req.user._id }).select('language status verdict score passed total timeMs memoryKb createdAt').sort({ createdAt: -1 }).limit(30).lean(),
+    CodeSubmission.find({ problem: p._id, user: req.user._id, ...(p.contestDoc?.startAt ? { createdAt: { $gte: p.contestDoc.startAt } } : {}) }).select('language status verdict score passed total timeMs memoryKb createdAt').sort({ createdAt: -1 }).limit(30).lean(),
   ]);
   res.render('coding/problem', {
     title: p.title,

@@ -34,6 +34,9 @@
         <form method="post" action="/coding/contests/<%= contest._id %>/finalize" data-confirm="Дүнг баталгаажуулж ranking оноо олгох уу? Дараа нь өөрчлөх боломжгүй."><button class="btn btn-primary">✅ Дүн баталгаажуулж ranking оноо олгох</button></form>
       <% } %>
     </div>
+    <% if (contest.kind === 'placement' && (state === 'ended' || state === 'finalized')) { %>
+      <form method="post" action="/coding/contests/<%= contest._id %>/restart" data-confirm="Түвшин тогтоох contest-ийг дахин эхлүүлэх үү? <%= contest.durationMin %> минут үргэлжилнэ. Сурагчдын өмнө бодсон бодлогууд тооцогдохгүй, бүгд «бодоогүй» төлөвөөс эхэлнэ."><button class="btn btn-sm btn-primary">🔁 Дахин эхлүүлэх (дахин өгөх)</button></form>
+    <% } %>
     <form method="post" action="/coding/contests/<%= contest._id %>/duplicate" data-confirm="Энэ contest-ийн бодлого, тестийг хуулж шинэ contest үүсгэх үү? Дараа нь өөр анги сонгож дахин авна."><button class="btn btn-sm">⧉ Дахин зохион байгуулах (өөр ангид)</button></form>
     <% if (state !== 'finalized') { %>
       <form method="post" action="/coding/contests/<%= contest._id %>/delete" data-confirm="Contest-ийг устгах уу? Бодлогууд ноорог болно."><button class="btn btn-sm btn-ghost">🗑 Устгах</button></form>
