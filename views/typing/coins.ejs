@@ -1,0 +1,39 @@
+<%- include('../partials/header') %>
+<a href="/typing" class="back">← Шивэлтийн тест</a>
+<section class="ty-hero">
+  <div>
+    <h1>🪙 Миний зоос</h1>
+    <p>Нэг хэтэвч: бодлого бодож, шивэлтийн тест өгч, багшаас шагнал авч зоос цуглуулна.</p>
+  </div>
+  <div class="ty-hero-side">
+    <span class="ty-wallet"><strong>🪙 <%= wallet.balance %></strong><span>үлдэгдэл</span></span>
+    <% if (canShop) { %><a class="btn btn-sm" href="/coding/shop">🛒 Дэлгүүр</a><% } %>
+  </div>
+</section>
+<div class="ty-sources">
+  <div class="card"><span class="ty-src-icon">💻</span><strong><%= wallet.sources.coding %></strong><span class="muted small">бодлогоос</span></div>
+  <div class="card"><span class="ty-src-icon">⌨️</span><strong><%= wallet.sources.typing %></strong><span class="muted small">шивэлтээс</span></div>
+  <div class="card"><span class="ty-src-icon">🎁</span><strong><%= wallet.sources.teacher %></strong><span class="muted small">багшийн шагнал</span></div>
+  <div class="card"><span class="ty-src-icon">🛒</span><strong>−<%= wallet.spent %></strong><span class="muted small">зарцуулсан</span></div>
+</div>
+<section class="card">
+  <h2>Түүх</h2>
+  <% if (!history.length) { %>
+    <p class="muted">Шивэлтийн тест өгч эхний зоосоо аваарай! <a href="/typing">⌨️ Тест өгөх</a></p>
+  <% } else { %>
+    <table class="table">
+      <thead><tr><th>Огноо</th><th>Шалтгаан</th><th class="num">Зоос</th></tr></thead>
+      <tbody>
+        <% history.forEach(function (h) { %>
+          <tr>
+            <td class="muted small"><%= fmtDate(h.createdAt) %></td>
+            <td><%= h.source === 'teacher' ? '🎁 ' : '⌨️ ' %><%= h.reason %><% if (h.by) { %> <span class="muted small">— <%= h.by.fullName %></span><% } %></td>
+            <td class="num"><strong class="<%= h.amount < 0 ? 'ty-neg' : 'ty-pos' %>"><%= h.amount > 0 ? '+' : '' %><%= h.amount %></strong></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+    <p class="muted small">Бодлогын зоос бүтэн бодсон бодлого бүрээс автоматаар тооцогдоно (энд жагсаагдахгүй).</p>
+  <% } %>
+</section>
+<%- include('../partials/footer') %>

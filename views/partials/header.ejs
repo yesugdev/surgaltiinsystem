@@ -43,10 +43,12 @@
           <a href="/learn" class="<%= on('/learn') %>">Хичээл</a>
           <a href="/student" class="<%= on('/student') %>">Шалгалт</a>
           <a href="/profile" class="<%= on('/profile') %>">📊 Профайл</a>
+          <a href="/typing" class="<%= on('/typing') %>">⌨️ Шивэлт</a>
         <% } else { %>
           <a href="/lessons" class="<%= on('/lessons') %>">Хичээл</a>
           <a href="/exams" class="<%= on('/exams') %>">Шалгалт</a>
           <a href="/profile" class="<%= on('/profile') %>">📊 Сурагчид</a>
+          <a href="/typing/leaderboard" class="<%= on('/typing') %>">⌨️ Шивэлт</a>
         <% } %>
         <% const progLinks = [
              locals.canBasics && ['/basics', '🧱 Програмчлалын суурь'],

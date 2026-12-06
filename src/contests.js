@@ -1,5 +1,6 @@
 // 🏁 Contest: самбар, ranking оноо олгох, 🪙 зоос, хуучин системээс шилжүүлэх
-const { Contest, ContestResult, Problem, CodeSubmission, User, Setting } = require('./models');
+const mongoose = require('mongoose');
+const { Contest, ContestResult, Problem, CodeSubmission, User, Setting, CoinGrant } = require('./models');
 const { inAnyClass } = require('./helpers');
 const { solvePoints, problemPoints, scoreFor, contestGain, placementTier } = require('./coding-ranks');
 const { cosmeticsFor, ownedUpToLevel } = require('./coding-cosmetics');
@@ -131,10 +132,23 @@ async function coinsEarned(userId) {
   return problems.reduce((s, p) => s + solvePoints(p.difficulty), 0);
 }
 
+/** Бодлогоос бусад эх үүсвэрийн зоос (⌨️ шивэлт, 🎁 багшийн шагнал) — эх үүсвэр тус бүрээр */
+async function grantCoins(userId) {
+  const rows = await CoinGrant.aggregate([
+    { $match: { user: userId } },
+    { $group: { _id: '$source', sum: { $sum: '$amount' } } },
+  ]);
+  const by = Object.fromEntries(rows.map((r) => [r._id, r.sum]));
+  return { typing: by.typing || 0, teacher: by.teacher || 0 };
+}
+
+/** Нэгдсэн хэтэвч: бодлого + шивэлт + багшийн шагнал − дэлгүүрт зарцуулсан */
 async function wallet(user) {
-  const earned = await coinsEarned(user._id);
+  const uid = new mongoose.Types.ObjectId(String(user._id));
+  const [coding, grants] = await Promise.all([coinsEarned(uid), grantCoins(uid)]);
+  const earned = Math.max(0, coding + grants.typing + grants.teacher);
   const spent = user.coinsSpent || 0;
-  return { earned, spent, balance: Math.max(0, earned - spent) };
+  return { earned, spent, balance: Math.max(0, earned - spent), sources: { coding, ...grants } };
 }
 
 // ---------------- Хуучин системээс шилжүүлэх (нэг удаа) ----------------
@@ -170,5 +184,5 @@ async function migrateRankSystem() {
 
 module.exports = {
   contestState, STATES, inContest, contestProblems, contestStandings, ratingChanges, finalizeContest,
-  coinsEarned, wallet, migrateRankSystem, OLD_TIER_MIN,
+  coinsEarned, grantCoins, wallet, migrateRankSystem, OLD_TIER_MIN,
 };

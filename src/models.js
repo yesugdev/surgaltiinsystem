@@ -378,7 +378,48 @@ const cpNoteSchema = new Schema(
 );
 cpNoteSchema.index({ user: 1, updatedAt: -1 });
 
+// ---------- ⌨️ Шивэлтийн хурд (monkeytype маягийн тест) ----------
+// Нэг дууссан тест. WPM, нарийвчлалыг сервер өөрөө (сессэд хадгалсан үгсээр) дахин тооцоолно.
+const typingResultSchema = new Schema(
+  {
+    user: { type: Types.ObjectId, ref: 'User', required: true },
+    lang: { type: String, required: true, enum: ['en', 'mn'] },
+    duration: { type: Number, required: true, enum: [15, 30, 60] }, // секунд
+    wpm: { type: Number, required: true, min: 0 },
+    rawWpm: { type: Number, default: 0 },
+    accuracy: { type: Number, default: 0 }, // 0–100
+    correctChars: { type: Number, default: 0 },
+    wrongChars: { type: Number, default: 0 },
+    isPb: { type: Boolean, default: false }, // тухайн хэл+хугацааны хувийн дээд амжилт
+    coins: { type: Number, default: 0 }, // энэ тестээс авсан бүх зоос (урамшуулал орно)
+  },
+  { timestamps: true }
+);
+typingResultSchema.index({ lang: 1, duration: 1, wpm: -1 });
+typingResultSchema.index({ user: 1, createdAt: -1 });
+
+// ---------- 🪙 Зоосны бүртгэл (бодлогоос бусад эх үүсвэр) ----------
+// Wallet: олсон = бүтэн бодсон бодлогын оноо + энэ бүртгэлийн нийлбэр; үлдэгдэл = олсон − coinsSpent.
+// key: нэг удаагийн шагналыг давхардуулахгүй (жишээ: 'typing:milestone:en:40'); хоосон бол хязгааргүй.
+const coinGrantSchema = new Schema(
+  {
+    user: { type: Types.ObjectId, ref: 'User', required: true, index: true },
+    amount: { type: Number, required: true }, // сөрөг бол хасалт (багш засвар хийх)
+    source: { type: String, required: true, enum: ['typing', 'teacher'] },
+    kind: { type: String, default: '', enum: ['', 'test', 'pb', 'milestone', 'award'] },
+    reason: { type: String, default: '', trim: true, maxlength: 200 },
+    key: { type: String, default: undefined },
+    by: { type: Types.ObjectId, ref: 'User', default: null }, // шагнасан багш
+    typingResult: { type: Types.ObjectId, ref: 'TypingResult', default: null },
+  },
+  { timestamps: true }
+);
+coinGrantSchema.index({ user: 1, key: 1 }, { unique: true, partialFilterExpression: { key: { $type: 'string' } } });
+coinGrantSchema.index({ user: 1, createdAt: -1 });
+
 module.exports = {
+  TypingResult: mongoose.model('TypingResult', typingResultSchema),
+  CoinGrant: mongoose.model('CoinGrant', coinGrantSchema),
   CpTopic: mongoose.model('CpTopic', cpTopicSchema),
   CpNote: mongoose.model('CpNote', cpNoteSchema),
   Contest: mongoose.model('Contest', contestSchema),

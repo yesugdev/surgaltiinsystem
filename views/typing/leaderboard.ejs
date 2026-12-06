@@ -1,0 +1,77 @@
+<%- include('../partials/header') %>
+<% const qs = function (o) { const p = Object.assign({ lang: lang, duration: duration, period: period, class: classId }, o); return '?' + Object.keys(p).filter(function (k) { return p[k]; }).map(function (k) { return k + '=' + encodeURIComponent(p[k]); }).join('&'); };
+   const back = '/typing/leaderboard?' + query; %>
+<a href="/typing?lang=<%= lang %>&duration=<%= duration %>" class="back">← Шивэлтийн тест</a>
+
+<section class="ty-hero">
+  <div>
+    <h1>🏆 Шивэлтийн rank</h1>
+    <p>Сурагч бүрийн хамгийн сайн WPM (нарийвчлал ≥ <%= RULES.minAccuracy %>%). Тэнцвэл нарийвчлал өндөр нь, дараа нь түрүүлж хүрсэн нь дээгүүр.</p>
+  </div>
+  <a class="btn btn-sm" href="/typing?lang=<%= lang %>&duration=<%= duration %>">⌨️ Тест өгөх</a>
+</section>
+
+<div class="ty-config">
+  <div class="ty-seg"><% Object.values(LANGS).forEach(function (l) { %><a href="<%= qs({ lang: l.key }) %>" class="<%= l.key === lang ? 'active' : '' %>"><%= l.flag %> <%= l.name %></a><% }) %></div>
+  <div class="ty-seg"><% DURATIONS.forEach(function (d) { %><a href="<%= qs({ duration: d }) %>" class="<%= d === duration ? 'active' : '' %>">⏱ <%= d %>с</a><% }) %></div>
+  <div class="ty-seg"><% Object.keys(PERIODS).forEach(function (k) { %><a href="<%= qs({ period: k }) %>" class="<%= k === period ? 'active' : '' %>"><%= PERIODS[k].name %></a><% }) %></div>
+</div>
+<% if (classes.length) { %>
+  <div class="tabs">
+    <a href="<%= qs({ class: '' }) %>" class="<%= !classId ? 'active' : '' %>">🌐 Бүх сурагч</a>
+    <% classes.forEach(function (c) { %><a href="<%= qs({ class: String(c._id) }) %>" class="<%= String(c._id) === classId ? 'active' : '' %>"><%= c.name %></a><% }) %>
+  </div>
+<% } %>
+
+<% if (staff && period !== 'all' && rows.length) { %>
+  <form class="card ty-award-top" method="post" action="/typing/award-top" data-confirm="Шилдэг 3-ыг зоосоор шагнах уу? (энэ үед нэг л удаа)">
+    <input type="hidden" name="lang" value="<%= lang %>"><input type="hidden" name="duration" value="<%= duration %>">
+    <input type="hidden" name="period" value="<%= period %>"><input type="hidden" name="class" value="<%= classId %>">
+    <input type="hidden" name="back" value="<%= back %>">
+    <strong>🎁 <%= PERIODS[period].gen %> шилдэгүүдийг шагнах:</strong>
+    <label>🥇 <input type="number" name="a1" value="50" min="0" max="<%= RULES.teacherMax %>"></label>
+    <label>🥈 <input type="number" name="a2" value="30" min="0" max="<%= RULES.teacherMax %>"></label>
+    <label>🥉 <input type="number" name="a3" value="20" min="0" max="<%= RULES.teacherMax %>"></label>
+    <button class="btn btn-primary btn-sm">🪙 Шагнах</button>
+  </form>
+<% } %>
+
+<% if (!rows.length) { %>
+  <div class="card empty"><p class="lb-empty-icon">⌨️</p><p>Энэ ангилалд дүн алга. Анхны тестийг өгөөрэй!</p></div>
+<% } else { const maxW = rows[0].wpm || 1; %>
+  <section class="card">
+    <table class="table ty-board">
+      <thead><tr><th class="num">#</th><th>Сурагч</th><th class="num">WPM</th><th class="num">Нарийвчлал</th><th class="num">Тест</th><% if (staff) { %><th class="actions">Шагнах</th><% } %></tr></thead>
+      <tbody>
+        <% rows.forEach(function (r) { const me = String(r.student._id) === String(user._id); %>
+          <tr class="<%= me ? 'me' : '' %>">
+            <td class="num rank-cell"><%= r.rank === 1 ? '🥇' : r.rank === 2 ? '🥈' : r.rank === 3 ? '🥉' : r.rank %></td>
+            <td>
+              <div class="player">
+                <%- include('../coding/_avatar', { look: r.look, initials: r.initials }) %>
+                <div class="player-body">
+                  <div class="player-name <%= r.look.color ? 'name-' + r.look.color : '' %>"><%= r.student.fullName %><% if (me) { %> <span class="badge badge-blue">та</span><% } %></div>
+                  <% if (r.student.className) { %><div class="player-meta muted small"><%= r.student.className %></div><% } %>
+                </div>
+              </div>
+            </td>
+            <td class="num total-cell"><strong><%= r.wpm %></strong><div class="total-bar"><span style="width: <%= Math.round(r.wpm / maxW * 100) %>%"></span></div></td>
+            <td class="num"><%= r.accuracy %>%</td>
+            <td class="num muted"><%= r.tests %></td>
+            <% if (staff) { %>
+              <td class="actions">
+                <form method="post" action="/typing/award" class="ty-award-one">
+                  <input type="hidden" name="user" value="<%= r.student._id %>"><input type="hidden" name="back" value="<%= back %>">
+                  <input type="hidden" name="reason" value="⌨️ Шивэлтийн шагнал (<%= LANGS[lang].name %>, <%= duration %>с, <%= r.wpm %> WPM)">
+                  <input type="number" name="amount" value="10" min="-<%= RULES.teacherMax %>" max="<%= RULES.teacherMax %>" aria-label="Зоос">
+                  <button class="btn btn-sm" title="Зоосоор шагнах">🎁</button>
+                </form>
+              </td>
+            <% } %>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </section>
+<% } %>
+<%- include('../partials/footer') %>

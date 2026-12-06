@@ -1,0 +1,123 @@
+<%- include('../partials/header') %>
+<section class="ty-hero">
+  <div>
+    <h1>⌨️ Шивэлтийн хурд</h1>
+    <p>Үгсийг аль болох хурдан, алдаагүй шивээрэй. Нарийвчлал <strong><%= RULES.minAccuracy %>%</strong>-иас дээш бол 🪙 зоос авч, rank самбарт орно.</p>
+  </div>
+  <div class="ty-hero-side">
+    <% if (wallet) { %>
+      <a class="ty-wallet" href="/typing/coins" title="Нэгдсэн хэтэвч: бодлого + шивэлт + багшийн шагнал"><strong>🪙 <span data-balance><%= wallet.balance %></span></strong><span>зоос · түүх</span></a>
+      <% if (canShop) { %><a class="btn btn-sm" href="/coding/shop">🛒 Дэлгүүр</a><% } %>
+    <% } %>
+    <a class="btn btn-sm" href="/typing/leaderboard?lang=<%= test.lang %>&duration=<%= test.duration %>">🏆 Rank самбар</a>
+  </div>
+</section>
+
+<div class="ty-config" role="toolbar" aria-label="Тестийн тохиргоо">
+  <div class="ty-seg">
+    <% Object.values(LANGS).forEach(function (l) { %>
+      <a href="?lang=<%= l.key %>&duration=<%= test.duration %>" class="<%= l.key === test.lang ? 'active' : '' %>"><%= l.flag %> <%= l.name %></a>
+    <% }) %>
+  </div>
+  <div class="ty-seg">
+    <% DURATIONS.forEach(function (d) { %>
+      <a href="?lang=<%= test.lang %>&duration=<%= d %>" class="<%= d === test.duration ? 'active' : '' %>">⏱ <%= d %>с</a>
+    <% }) %>
+  </div>
+</div>
+
+<section class="card ty-card" id="typing-app"
+  data-id="<%= test.id %>" data-lang="<%= test.lang %>" data-duration="<%= test.duration %>"
+  data-words="<%= JSON.stringify(test.words) %>">
+  <div class="ty-stats-live">
+    <span class="ty-timer" data-timer><%= test.duration %></span>
+    <span class="muted small" data-live>WPM — · нарийвчлал —</span>
+  </div>
+  <div class="ty-words-wrap" data-wrap>
+    <div class="ty-words" data-words-box lang="<%= test.lang === 'mn' ? 'mn' : 'en' %>"></div>
+    <div class="ty-caret" data-caret aria-hidden="true"></div>
+    <div class="ty-focus-hint" data-hint>👆 Энд дарж эхлээрэй — эхний үсэг дарахад цаг явж эхэлнэ</div>
+  </div>
+  <input class="ty-input" data-input autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Шивэх талбар">
+  <div class="ty-actions">
+    <button class="btn" type="button" data-restart title="Tab + Enter">🔄 Дахин эхлэх</button>
+    <span class="muted small">Гарын хэлээ <strong><%= LANGS[test.lang].layout %></strong> болгоорой · <kbd>Tab</kbd> → <kbd>Enter</kbd> дахин эхлүүлнэ</span>
+  </div>
+  <p class="ty-layout-warn" data-layout-warn hidden>⚠️ Гарын хэл буруу байх шиг байна — <strong><%= LANGS[test.lang].layout %></strong> болгоно уу.</p>
+
+  <div class="ty-result" data-result hidden>
+    <div class="ty-result-main">
+      <div class="ty-big"><span data-r-wpm>0</span><small>WPM</small></div>
+      <div class="ty-big"><span data-r-acc>0</span><small>% нарийвчлал</small></div>
+      <div class="ty-big ty-muted-big"><span data-r-raw>0</span><small>raw WPM</small></div>
+      <div class="ty-big ty-muted-big"><span data-r-chars>0/0</span><small>зөв/алдаа</small></div>
+    </div>
+    <div class="ty-pb" data-r-pb hidden>🔥 Хувийн шинэ амжилт!</div>
+    <ul class="ty-awards" data-r-awards></ul>
+    <p class="muted small" data-r-note></p>
+    <button class="btn btn-primary" type="button" data-restart>🔄 Дахин оролдох</button>
+  </div>
+</section>
+
+<div class="grid-2">
+  <section class="card">
+    <h2>🎯 Миний шилдэг</h2>
+    <table class="table">
+      <thead><tr><th></th><% DURATIONS.forEach(function (d) { %><th class="num"><%= d %>с</th><% }) %></tr></thead>
+      <tbody>
+        <% Object.values(LANGS).forEach(function (l) { %>
+          <tr>
+            <td><%= l.flag %> <%= l.name %></td>
+            <% DURATIONS.forEach(function (d) { const b = pbs[l.key + ':' + d]; %>
+              <td class="num"><% if (b) { %><strong><%= b.wpm %></strong> <span class="muted small"><%= b.accuracy %>%</span><% } else { %><span class="muted">—</span><% } %></td>
+            <% }) %>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+    <h3 class="ty-h3">🪜 WPM шат (<%= LANGS[test.lang].name %>) — анх хүрэхэд нэг удаа шагнана</h3>
+    <div class="ty-ladder">
+      <% RULES.milestones.forEach(function (m) { const got = myBestLang >= m.wpm; %>
+        <span class="ty-step <%= got ? 'is-done' : '' %> <%= next && next.wpm === m.wpm ? 'is-next' : '' %>" title="<%= m.wpm %> WPM → <%= m.coins %> 🪙">
+          <span class="ty-step-icon"><%= m.icon %></span><strong><%= m.wpm %></strong><small><%= got ? '✓' : '+' + m.coins + ' 🪙' %></small>
+        </span>
+      <% }) %>
+    </div>
+    <p class="muted small">Тест бүр: 10 WPM тутамд 1 🪙 (дээд тал 5, өдөрт <%= RULES.dailyCap %> хүртэл) · хувийн шинэ амжилт +<%= RULES.pbBonus %> 🪙 · багш шилдэгүүдийг шагнана.</p>
+  </section>
+
+  <section class="card">
+    <h2>🏆 Энэ 7 хоногийн шилдэг · <%= LANGS[test.lang].flag %> <%= test.duration %>с</h2>
+    <% if (!top.length) { %>
+      <p class="muted">Одоогоор хэн ч алга — та хамгийн түрүүнд нь болоорой! 🚀</p>
+    <% } else { %>
+      <ol class="ty-top">
+        <% top.forEach(function (r) { %>
+          <li class="<%= String(r.student._id) === String(user._id) ? 'me' : '' %>">
+            <span class="ty-medal"><%= r.rank === 1 ? '🥇' : r.rank === 2 ? '🥈' : r.rank === 3 ? '🥉' : r.rank %></span>
+            <span class="ty-top-name"><%= r.student.fullName %><% if (r.student.className) { %> <small class="muted"><%= r.student.className %></small><% } %></span>
+            <strong><%= r.wpm %></strong> <small class="muted">WPM</small>
+          </li>
+        <% }) %>
+      </ol>
+    <% } %>
+    <a href="/typing/leaderboard?lang=<%= test.lang %>&duration=<%= test.duration %>&period=week" class="small">Бүтэн самбар →</a>
+    <% if (recent.length) { %>
+      <h3 class="ty-h3">🕘 Сүүлийн тестүүд</h3>
+      <table class="table ty-recent">
+        <tbody>
+          <% recent.forEach(function (r) { %>
+            <tr>
+              <td><%= LANGS[r.lang].flag %> <%= r.duration %>с</td>
+              <td class="num"><strong><%= r.wpm %></strong> <span class="muted small">WPM</span></td>
+              <td class="num"><%= r.accuracy %>%</td>
+              <td class="num"><%= r.coins ? '+' + r.coins + ' 🪙' : '' %><%= r.isPb ? ' 🔥' : '' %></td>
+              <td class="num muted small"><%= fmtDate(r.createdAt) %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    <% } %>
+  </section>
+</div>
+<%- include('../partials/footer') %>

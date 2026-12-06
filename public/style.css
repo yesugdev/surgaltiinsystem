@@ -1532,3 +1532,77 @@ form.inline { display: inline; }
   .ll-card { min-height: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .ll-card, .ll-go { transition: none; } .ll-card:hover { transform: none; } }
+
+/* ---------- ⌨️ Шивэлтийн хурд ---------- */
+.ty-hero { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding: 20px 24px; margin: 6px 0 16px; border-radius: 18px; color: #fff; background: radial-gradient(circle at 85% 20%, rgba(255, 255, 255, 0.18), transparent 40%), linear-gradient(135deg, #0e8a9a, #2f5bea 55%, #7a3fe0); box-shadow: 0 10px 30px rgba(14, 138, 154, 0.22); }
+.ty-hero h1 { margin: 0 0 4px; color: #fff; }
+.ty-hero p { margin: 0; opacity: 0.92; max-width: 600px; }
+.ty-hero-side { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ty-wallet { display: inline-flex; flex-direction: column; align-items: center; padding: 6px 16px; border-radius: 12px; background: #fff; color: var(--text); line-height: 1.2; }
+.ty-wallet:hover { text-decoration: none; }
+.ty-wallet strong { font-size: 1.3rem; }
+.ty-wallet span { font-size: 0.78rem; color: var(--muted); }
+.ty-config { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.ty-seg { display: inline-flex; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 3px; gap: 2px; }
+.ty-seg a { padding: 5px 12px; border-radius: 7px; color: var(--muted); font-weight: 500; font-size: 0.93rem; }
+.ty-seg a:hover { text-decoration: none; color: var(--text); background: #f2f4f8; }
+.ty-seg a.active { background: var(--primary); color: #fff; }
+.ty-card { position: relative; padding: 22px 26px; }
+.ty-stats-live { display: flex; align-items: baseline; gap: 14px; min-height: 2.2rem; }
+.ty-timer { font-size: 1.9rem; font-weight: 700; color: var(--primary); font-variant-numeric: tabular-nums; }
+.ty-words-wrap { position: relative; height: calc(2.1rem * 1.6 * 3); overflow: hidden; cursor: text; margin: 6px 0 12px; }
+.ty-words { display: flex; flex-wrap: wrap; font: 500 2.1rem/1.6 ui-monospace, "Cascadia Mono", "Roboto Mono", Consolas, monospace; color: #a3a9b6; transition: margin-top 0.12s ease; user-select: none; }
+.ty-word { margin-right: 0.6em; border-bottom: 2px solid transparent; }
+.ty-word.is-error { border-bottom-color: var(--red); }
+.ty-l.is-ok { color: var(--text); }
+.ty-l.is-bad { color: var(--red); }
+.ty-l.is-extra { color: #8f1f1f; opacity: 0.75; }
+.ty-l.is-missed { color: #a3a9b6; text-decoration: underline wavy rgba(201, 52, 52, 0.45); }
+.ty-caret { position: absolute; left: 0; top: 0; width: 3px; border-radius: 2px; background: var(--primary); transition: transform 0.08s linear; animation: ty-blink 1s steps(1) infinite; }
+.is-running .ty-caret { animation: none; }
+@keyframes ty-blink { 50% { opacity: 0; } }
+.ty-focus-hint { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(255, 255, 255, 0.82); backdrop-filter: blur(2px); font-weight: 600; color: var(--muted); }
+#typing-app:not(.is-focused):not(.is-done) .ty-focus-hint:not([hidden]) { display: flex; }
+.ty-input { position: absolute; opacity: 0; pointer-events: none; width: 240px; height: 2em; left: 26px; top: 60px; font-size: 16px; z-index: -1; } /* 1px өргөнтэй бол кирилл оруулахад курсор эхэнд үсэрдэг */
+.ty-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.ty-layout-warn { margin: 10px 0 0; padding: 8px 12px; border-radius: 8px; background: var(--amber-soft); color: var(--amber); }
+.is-done .ty-stats-live, .is-done .ty-actions, .is-done .ty-layout-warn { display: none; }
+.ty-result { text-align: center; padding: 8px 0 4px; }
+.ty-result-main { display: flex; justify-content: center; gap: 36px; flex-wrap: wrap; margin-bottom: 10px; }
+.ty-big { display: flex; flex-direction: column; align-items: center; }
+.ty-big span { font-size: 3rem; font-weight: 800; color: var(--primary); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.ty-big small { color: var(--muted); }
+.ty-muted-big span { font-size: 1.8rem; color: var(--text); }
+.ty-pb { display: inline-block; margin: 4px 0 8px; padding: 4px 14px; border-radius: 999px; background: #fff1e6; color: #c2410c; font-weight: 700; }
+.ty-awards { list-style: none; padding: 0; margin: 6px auto 10px; max-width: 420px; }
+.ty-awards li { padding: 6px 12px; margin: 4px 0; border-radius: 8px; background: var(--green-soft); color: var(--green); font-weight: 600; }
+.ty-awards li.is-milestone { background: linear-gradient(90deg, #fff4de, #ffe7b3); color: #8a5300; }
+.ty-h3 { font-size: 1rem; margin: 18px 0 8px; }
+.ty-ladder { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.ty-step { display: flex; flex-direction: column; align-items: center; min-width: 58px; padding: 6px 8px; border-radius: 10px; border: 1px solid var(--border); background: #fafbfc; opacity: 0.7; line-height: 1.25; }
+.ty-step-icon { font-size: 1.3rem; }
+.ty-step small { color: var(--muted); font-size: 0.75rem; }
+.ty-step.is-done { opacity: 1; background: var(--green-soft); border-color: #bfe3cf; }
+.ty-step.is-next { opacity: 1; border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-soft); }
+.ty-top { list-style: none; padding: 0; margin: 0 0 8px; }
+.ty-top li { display: flex; align-items: center; gap: 10px; padding: 7px 4px; border-bottom: 1px solid var(--border); }
+.ty-top li.me { background: var(--primary-soft); border-radius: 8px; }
+.ty-medal { width: 1.8em; text-align: center; font-weight: 700; }
+.ty-top-name { flex: 1; }
+.ty-recent td { padding: 6px 8px; }
+.ty-board tr.me td { background: var(--primary-soft); }
+.ty-award-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ty-award-top input, .ty-award-one input[type=number] { width: 72px; display: inline-block; }
+.ty-award-one { display: inline-flex !important; gap: 4px; align-items: center; }
+.ty-sources { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.ty-sources .card { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px; }
+.ty-sources strong { font-size: 1.5rem; }
+.ty-src-icon { font-size: 1.5rem; }
+.ty-pos { color: var(--green); }
+.ty-neg { color: var(--red); }
+@media (max-width: 720px) {
+  .ty-words { font-size: 1.5rem; }
+  .ty-words-wrap { height: calc(1.5rem * 1.6 * 3); }
+  .ty-sources { grid-template-columns: repeat(2, 1fr); }
+  .ty-result-main { gap: 18px; }
+}

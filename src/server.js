@@ -113,6 +113,7 @@ async function main() {
   app.use('/cp', require('./routes/cp'));
   app.use('/basics', require('./routes/basics'));
   app.use('/viz', require('./routes/viz'));
+  app.use('/typing', require('./routes/typing'));
   app.use('/profile', require('./routes/profile'));
   app.use('/coding/manage', require('./routes/coding-manage'));
   app.use('/coding/contests', require('./routes/contests')); // /coding/:id-ээс өмнө
