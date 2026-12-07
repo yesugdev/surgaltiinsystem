@@ -1547,6 +1547,13 @@ form.inline { display: inline; }
 .ty-seg a { padding: 5px 12px; border-radius: 7px; color: var(--muted); font-weight: 500; font-size: 0.93rem; }
 .ty-seg a:hover { text-decoration: none; color: var(--text); background: #f2f4f8; }
 .ty-seg a.active { background: var(--primary); color: #fff; }
+.ty-custom { display: inline-flex; align-items: center; margin: 0; padding: 0 4px 0 10px; border-radius: 7px; color: var(--muted); font-size: 0.93rem; }
+.ty-custom label { display: inline-flex; flex-direction: row; align-items: center; gap: 4px; margin: 0; font-weight: 500; }
+.ty-custom input[type=number] { width: 3.4em; padding: 2px 4px; text-align: center; font: inherit; color: inherit; background: transparent; border: 0; border-bottom: 1px solid currentColor; border-radius: 0; appearance: textfield; -moz-appearance: textfield; }
+.ty-custom input::-webkit-inner-spin-button, .ty-custom input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.ty-custom button { border: 0; background: transparent; color: var(--primary); font: inherit; font-weight: 700; padding: 5px 8px; cursor: pointer; }
+.ty-custom.active { background: var(--primary); color: #fff; }
+.ty-custom.active button { color: #fff; }
 .ty-card { position: relative; padding: 22px 26px; }
 .ty-stats-live { display: flex; align-items: baseline; gap: 14px; min-height: 2.2rem; }
 .ty-timer { font-size: 1.9rem; font-weight: 700; color: var(--primary); font-variant-numeric: tabular-nums; }
@@ -1564,6 +1571,34 @@ form.inline { display: inline; }
 .ty-focus-hint { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(255, 255, 255, 0.82); backdrop-filter: blur(2px); font-weight: 600; color: var(--muted); }
 #typing-app:not(.is-focused):not(.is-done) .ty-focus-hint:not([hidden]) { display: flex; }
 .ty-input { position: absolute; opacity: 0; pointer-events: none; width: 240px; height: 2em; left: 26px; top: 60px; font-size: 16px; z-index: -1; } /* 1px өргөнтэй бол кирилл оруулахад курсор эхэнд үсэрдэг */
+.ty-kb { --k: 46px; display: flex; flex-direction: column; gap: 5px; align-items: flex-start; width: calc(13.4 * (var(--k) + 5px)); max-width: 100%; margin: 4px auto 16px; user-select: none; }
+.ty-kb[hidden], .is-done .ty-kb { display: none; }
+.ty-kb-row { display: flex; gap: 5px; width: 100%; }
+.ty-kb-r2 { padding-left: calc(0.5 * var(--k)); }
+.ty-kb-r3 { padding-left: calc(0.75 * var(--k)); }
+.ty-kb-r4 { padding-left: calc(1.25 * var(--k)); }
+.ty-key { position: relative; flex: none; width: var(--k); height: var(--k); border-radius: 8px; display: grid; place-items: center; background: hsl(var(--fh, 220) 75% 95%); border: 1px solid hsl(var(--fh, 220) 45% 82%); border-bottom-width: 3px; color: var(--text); transition: transform 0.06s; }
+.ty-key small { position: absolute; top: 2px; left: 5px; font-size: 0.62rem; color: var(--muted); }
+.ty-key b { font-size: 1.15rem; line-height: 1; }
+.ty-key.f1, .ty-key.f8 { --fh: 340; }
+.ty-key.f2, .ty-key.f7 { --fh: 35; }
+.ty-key.f3, .ty-key.f6 { --fh: 150; }
+.ty-key.f4 { --fh: 205; }
+.ty-key.f5 { --fh: 265; }
+.ty-key.is-dim { opacity: 0.45; }
+.ty-key.is-home::after { content: ''; position: absolute; bottom: 4px; width: 12px; height: 2px; border-radius: 2px; background: var(--muted); }
+.ty-key.ty-space { width: calc(6 * var(--k)); height: calc(0.8 * var(--k)); margin: 0 auto; }
+.ty-space b { font-size: 0.8rem; font-weight: 500; }
+.ty-key.is-next { background: var(--primary); border-color: var(--primary-hover); color: #fff; box-shadow: 0 0 0 3px var(--primary-soft); }
+.ty-key.is-next small { color: #fff; }
+.ty-key.is-down { transform: translateY(2px); border-bottom-width: 1px; }
+@media (max-width: 760px) {
+  .ty-kb { --k: calc((100vw - 90px) / 12.7 - 2px); gap: 3px; width: 100%; }
+  .ty-kb-row { gap: 2px; }
+  .ty-key { border-radius: 5px; }
+  .ty-key small, .ty-key.is-home::after { display: none; }
+  .ty-key b { font-size: 0.9rem; }
+}
 .ty-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 .ty-layout-warn { margin: 10px 0 0; padding: 8px 12px; border-radius: 8px; background: var(--amber-soft); color: var(--amber); }
 .is-done .ty-stats-live, .is-done .ty-actions, .is-done .ty-layout-warn { display: none; }

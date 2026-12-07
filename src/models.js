@@ -384,7 +384,7 @@ const typingResultSchema = new Schema(
   {
     user: { type: Types.ObjectId, ref: 'User', required: true },
     lang: { type: String, required: true, enum: ['en', 'mn'] },
-    duration: { type: Number, required: true, enum: [15, 30, 60] }, // секунд
+    duration: { type: Number, required: true, min: 15, max: 600 }, // секунд (15/30/60 эсвэл гараар оруулсан)
     wpm: { type: Number, required: true, min: 0 },
     rawWpm: { type: Number, default: 0 },
     accuracy: { type: Number, default: 0 }, // 0–100

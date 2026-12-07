@@ -14,6 +14,15 @@ const LANGS = {
   mn: { key: 'mn', name: 'Монгол', flag: '🇲🇳', layout: 'Монгол (кирилл)' },
 };
 const DURATIONS = [15, 30, 60];
+// Гараар оруулах хугацааны хязгаар (секунд) — models.js typingResultSchema-тай ижил
+const MIN_DURATION = 15;
+const MAX_DURATION = 600;
+
+/** Хугацааг бүхэл секунд болгож хязгаарт багтаана; буруу утга → 30 */
+function pickDuration(v) {
+  const n = Math.round(Number(v));
+  return n > 0 ? Math.min(MAX_DURATION, Math.max(MIN_DURATION, n)) : 30;
+}
 
 // Хүүхдэд ойлгомжтой, түгээмэл үгс
 const WORDS = {
@@ -39,7 +48,8 @@ number simple lesson garden flower animal summer winter spring autumn birthday c
     .split(/\s+/).filter(Boolean),
 };
 
-const WORD_COUNT = 150; // 60 секундэд хамгийн хурдан хүүхэд ч хүрэлцэнэ (тэгээд нэмж авна)
+const WORD_COUNT = 150; // 60 секундэд хамгийн хурдан хүүхэд ч хүрэлцэнэ; урт тестэд хугацаагаар нь өсгөнө
+const wordCount = (duration) => Math.max(WORD_COUNT, Math.ceil((duration / 60) * WORD_COUNT));
 const MAX_WPM = 220; // үүнээс дээш бол хууран мэхлэлт гэж үзнэ
 const TEST_TTL_MS = 10 * 60 * 1000; // эхлүүлээгүй тестийн хүчинтэй хугацаа
 
@@ -75,7 +85,7 @@ function randomWords(lang, n = WORD_COUNT) {
 
 /** Шинэ тест үүсгэж сессэд хадгална */
 function newTest(session, lang, duration) {
-  const test = { id: crypto.randomBytes(8).toString('hex'), lang, duration, words: randomWords(lang), createdAt: Date.now() };
+  const test = { id: crypto.randomBytes(8).toString('hex'), lang, duration, words: randomWords(lang, wordCount(duration)), createdAt: Date.now() };
   session.typingTest = test;
   return test;
 }
@@ -150,8 +160,8 @@ async function saveResult(user, test, score) {
       awards.push({ label: 'Тест дуусгасан', amount: per });
     } else awards.push({ label: `Өнөөдрийн тестийн зоос дүүрсэн (${COIN_RULES.dailyCap} 🪙)`, amount: 0 });
 
-    // 2) Хувийн дээд амжилт
-    if (isPb && prevBest) {
+    // 2) Хувийн дээд амжилт — зөвхөн үндсэн хугацаанд (гараар оруулсан олон хугацаагаар бонус цуглуулахаас сэргийлнэ)
+    if (isPb && prevBest && DURATIONS.includes(test.duration)) {
       await CoinGrant.create({ user: uid, amount: COIN_RULES.pbBonus, source: 'typing', kind: 'pb', reason: `Шинэ амжилт (${lang}, ${test.duration}с, ${score.wpm} WPM)`, typingResult: result._id });
       awards.push({ label: '🔥 Хувийн шинэ амжилт', amount: COIN_RULES.pbBonus });
     }
@@ -178,6 +188,11 @@ async function personalBests(userId) {
   const map = {};
   for (const r of rows) map[`${r._id.lang}:${r._id.duration}`] = r;
   return map;
+}
+
+/** Тухайн хэлний хамгийн сайн WPM (бүх хугацаагаар) — WPM шатанд */
+function bestWpm(pbs, lang) {
+  return Math.max(0, ...Object.entries(pbs).filter(([k]) => k.startsWith(lang + ':')).map(([, b]) => b.wpm));
 }
 
 const PERIODS = {
@@ -222,6 +237,6 @@ function nextMilestone(wpm) {
 }
 
 module.exports = {
-  LANGS, DURATIONS, WORDS, COIN_RULES, PERIODS, MAX_WPM, TEST_TTL_MS,
+  LANGS, DURATIONS, MIN_DURATION, MAX_DURATION, pickDuration, bestWpm, WORDS, COIN_RULES, PERIODS, MAX_WPM, TEST_TTL_MS,
   randomWords, newTest, scoreTyped, saveResult, personalBests, leaderboard, nextMilestone, grantOnce, startOfDay,
 };

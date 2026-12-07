@@ -17,6 +17,39 @@
   var layoutWarn = $('[data-layout-warn]');
   var balanceEls = document.querySelectorAll('[data-balance]');
 
+  // ---------- ⌨️ Үсгийн байрлал (зөвхөн монгол тестэд) ----------
+  var kb = $('[data-kb]');
+  var kbToggle = $('[data-kb-toggle]');
+  var KB_KEY = 'typing:kb';
+  function showKb(on) {
+    kb.hidden = !on;
+    kbToggle.classList.toggle('on', on);
+    kbToggle.setAttribute('aria-checked', String(on));
+  }
+  /** Дараагийн дарах товчийг тодруулна: үг дууссан бол зай */
+  function markNextKey() {
+    if (!kb) return;
+    var ch = (state.words[state.idx] || '').charAt(input.value.length) || ' ';
+    kb.querySelectorAll('.ty-key').forEach(function (k) { k.classList.toggle('is-next', !state.finished && k.dataset.ch === ch); });
+  }
+  if (kb) {
+    var kbOn = false;
+    try { kbOn = localStorage.getItem(KB_KEY) === '1'; } catch (e) { /* хадгалах боломжгүй */ }
+    showKb(kbOn);
+    kbToggle.addEventListener('mousedown', function (e) { e.preventDefault(); }); // шивэх талбараас фокус алдагдахгүй
+    kbToggle.addEventListener('click', function () {
+      showKb(kb.hidden);
+      try { localStorage.setItem(KB_KEY, kb.hidden ? '0' : '1'); } catch (e) { /* хадгалах боломжгүй */ }
+      focus();
+    });
+    input.addEventListener('keydown', function (e) {
+      var k = e.code && kb.querySelector('[data-code="' + e.code + '"]');
+      if (!k) return;
+      k.classList.add('is-down');
+      setTimeout(function () { k.classList.remove('is-down'); }, 120);
+    });
+  }
+
   var state;
 
   function reset(test) {
@@ -79,6 +112,7 @@
   // Байрлалыг offsetTop/Left-ээр (үгсийн хайрцагт харьцангуй) тооцно — гүйлгэх хөдөлгөөний (transition)
   // дунд getBoundingClientRect хуучин байрлал буцааж, хязгааргүй гүйлгэдэг байсныг засав.
   function placeCaret() {
+    markNextKey();
     var el = box.children[state.idx];
     if (!el) return;
     var letters = el.children;
@@ -256,6 +290,7 @@
   input.addEventListener('blur', function () { app.classList.remove('is-focused'); if (!state.started) hint.hidden = false; });
   app.querySelectorAll('[data-restart]').forEach(function (b) { b.addEventListener('click', restart); });
   document.addEventListener('keydown', function (e) {
+    if (e.target.closest && e.target.closest('.ty-config')) { tabArmed = false; return; } // хугацаа оруулж байна
     if (e.key === 'Tab' && document.activeElement !== input && state.finished) { e.preventDefault(); tabArmed = true; }
     else if (e.key === 'Enter' && tabArmed && document.activeElement !== input) { e.preventDefault(); tabArmed = false; restart(); }
   });

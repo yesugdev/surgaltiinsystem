@@ -13,7 +13,7 @@
 
 <div class="ty-config">
   <div class="ty-seg"><% Object.values(LANGS).forEach(function (l) { %><a href="<%= qs({ lang: l.key }) %>" class="<%= l.key === lang ? 'active' : '' %>"><%= l.flag %> <%= l.name %></a><% }) %></div>
-  <div class="ty-seg"><% DURATIONS.forEach(function (d) { %><a href="<%= qs({ duration: d }) %>" class="<%= d === duration ? 'active' : '' %>">⏱ <%= d %>с</a><% }) %></div>
+  <div class="ty-seg"><% DURATIONS.forEach(function (d) { %><a href="<%= qs({ duration: d }) %>" class="<%= d === duration ? 'active' : '' %>">⏱ <%= d %>с</a><% }) %><%- include('_custom-duration', { duration: duration, params: { lang: lang, period: period, class: classId } }) %></div>
   <div class="ty-seg"><% Object.keys(PERIODS).forEach(function (k) { %><a href="<%= qs({ period: k }) %>" class="<%= k === period ? 'active' : '' %>"><%= PERIODS[k].name %></a><% }) %></div>
 </div>
 <% if (classes.length) { %>

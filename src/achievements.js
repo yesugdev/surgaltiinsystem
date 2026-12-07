@@ -56,19 +56,20 @@ async function buildAchievements(student) {
   ]);
   const langs = [];
   for (const l of Object.values(T.LANGS)) {
-    // Хэл бүрийн хамгийн сайн дүн (аль ч хугацаагаар), түүний хугацаагаар rank тооцно
+    // Хэл бүрийн хамгийн сайн дүн (үндсэн хугацаагаар), түүний хугацаагаар rank тооцно; WPM шатанд гараар оруулсан хугацаа ч орно
     let best = null;
     for (const d of T.DURATIONS) {
       const b = pbs[`${l.key}:${d}`];
       if (b && (!best || b.wpm > best.wpm)) best = { ...b, duration: d };
     }
-    const reached = best ? T.COIN_RULES.milestones.filter((m) => best.wpm >= m.wpm) : [];
+    const top = T.bestWpm(pbs, l.key);
+    const reached = T.COIN_RULES.milestones.filter((m) => top >= m.wpm);
     langs.push({
       ...l,
       best,
       byDuration: T.DURATIONS.map((d) => ({ duration: d, ...(pbs[`${l.key}:${d}`] || {}) })),
       milestones: T.COIN_RULES.milestones.map((m) => ({ ...m, done: reached.includes(m) })),
-      next: T.nextMilestone(best?.wpm || 0),
+      next: T.nextMilestone(top),
       rank: best ? await typingRank(uid, l.key, best.duration, best.wpm) : null,
     });
   }

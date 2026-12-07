@@ -1,0 +1,18 @@
+<%# ⌨️ Монгол кирилл гарын байрлал (Windows «Mongolian Cyrillic»). [e.code, латин товч, кирилл үсэг, хуруу]
+    Хуруу: 1 чигчий · 2 ядам · 3 дунд · 4 зүүн долоовор · 5 баруун долоовор · 6 дунд · 7 ядам · 8 чигчий %>
+<%
+  const KB = [
+    [['Digit1', '1', '', 1], ['Digit2', '2', '', 2], ['Digit3', '3', '', 3], ['Digit4', '4', '', 4], ['Digit5', '5', '', 4], ['Digit6', '6', '', 5], ['Digit7', '7', '', 5], ['Digit8', '8', '', 6], ['Digit9', '9', '', 7], ['Digit0', '0', '', 8], ['Minus', '-', 'е', 8], ['Equal', '=', 'щ', 8]],
+    [['KeyQ', 'Q', 'ф', 1], ['KeyW', 'W', 'ц', 2], ['KeyE', 'E', 'у', 3], ['KeyR', 'R', 'ж', 4], ['KeyT', 'T', 'э', 4], ['KeyY', 'Y', 'н', 5], ['KeyU', 'U', 'г', 5], ['KeyI', 'I', 'ш', 6], ['KeyO', 'O', 'ү', 7], ['KeyP', 'P', 'з', 8], ['BracketLeft', '[', 'к', 8], ['BracketRight', ']', 'ъ', 8]],
+    [['KeyA', 'A', 'й', 1], ['KeyS', 'S', 'ы', 2], ['KeyD', 'D', 'б', 3], ['KeyF', 'F', 'ө', 4], ['KeyG', 'G', 'а', 4], ['KeyH', 'H', 'х', 5], ['KeyJ', 'J', 'р', 5], ['KeyK', 'K', 'о', 6], ['KeyL', 'L', 'л', 7], ['Semicolon', ';', 'д', 8], ['Quote', "'", 'п', 8]],
+    [['KeyZ', 'Z', 'я', 1], ['KeyX', 'X', 'ч', 2], ['KeyC', 'C', 'ё', 3], ['KeyV', 'V', 'с', 4], ['KeyB', 'B', 'м', 4], ['KeyN', 'N', 'и', 5], ['KeyM', 'M', 'т', 5], ['Comma', ',', 'ь', 6], ['Period', '.', 'в', 7], ['Slash', '/', 'ю', 8]],
+  ];
+%>
+<div class="ty-kb" id="ty-kb" data-kb hidden aria-hidden="true">
+  <% KB.forEach(function (row, i) { %>
+    <div class="ty-kb-row ty-kb-r<%= i + 1 %>">
+      <% row.forEach(function (k) { %><span class="ty-key f<%= k[3] %> <%= k[2] ? '' : 'is-dim' %> <%= k[0] === 'KeyF' || k[0] === 'KeyJ' ? 'is-home' : '' %>" data-code="<%= k[0] %>" data-ch="<%= k[2] %>"><small><%= k[1] %></small><b><%= k[2] %></b></span><% }) %>
+    </div>
+  <% }) %>
+  <div class="ty-kb-row"><span class="ty-key ty-space" data-code="Space" data-ch=" "><b>зай</b></span></div>
+</div>

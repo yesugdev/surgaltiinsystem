@@ -1,0 +1,7 @@
+<%# Хугацааг гараар оруулах. params: бусад сонголт (lang, period, class …), duration: одоогийн хугацаа %>
+<% const isCustom = !DURATIONS.includes(duration); %>
+<form method="get" class="ty-custom <%= isCustom ? 'active' : '' %>">
+  <% Object.keys(params).forEach(function (k) { if (params[k]) { %><input type="hidden" name="<%= k %>" value="<%= params[k] %>"><% } }) %>
+  <label>✎ <input type="number" name="duration" min="<%= MIN_DURATION %>" max="<%= MAX_DURATION %>" step="1" required inputmode="numeric" placeholder="Өөр" value="<%= isCustom ? duration : '' %>" aria-label="Өөр хугацаа, секундээр" title="<%= MIN_DURATION %>–<%= MAX_DURATION %> секунд"> с</label>
+  <button type="submit" aria-label="Хугацааг сонгох" title="Сонгох">✓</button>
+</form>

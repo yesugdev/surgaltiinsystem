@@ -13,7 +13,7 @@ router.use(requireRole());
 
 const isStaff = (u) => u.role === 'admin' || u.role === 'teacher';
 const pickLang = (v) => (Object.hasOwn(T.LANGS, v) ? v : 'en');
-const pickDuration = (v) => (T.DURATIONS.includes(Number(v)) ? Number(v) : 30);
+const { pickDuration } = T;
 const pickPeriod = (v) => (Object.hasOwn(T.PERIODS, v) ? v : 'all');
 const initials = (name) => String(name || '?').trim().split(/\s+/).map((x) => x[0]).slice(0, 2).join('').toUpperCase();
 
@@ -31,12 +31,12 @@ router.get('/', async (req, res) => {
     T.leaderboard({ lang, duration, period: 'week', limit: 5 }),
     u.role === 'student' ? wallet(u) : null,
   ]);
-  const myBestLang = Math.max(0, ...T.DURATIONS.map((d) => pbs[`${lang}:${d}`]?.wpm || 0));
+  const myBestLang = T.bestWpm(pbs, lang);
   res.render('typing/index', {
     title: '⌨️ Шивэлтийн хурд',
     test: { id: test.id, words: test.words, lang, duration },
     LANGS: T.LANGS,
-    DURATIONS: T.DURATIONS,
+    DURATIONS: T.DURATIONS, MIN_DURATION: T.MIN_DURATION, MAX_DURATION: T.MAX_DURATION,
     RULES: T.COIN_RULES,
     pbs,
     recent,
@@ -70,7 +70,7 @@ router.post('/finish', async (req, res) => {
   if (elapsed < test.duration - 1) return res.status(400).json({ error: 'Хугацаа дуусаагүй байна.' });
   if (elapsed * 1000 > T.TEST_TTL_MS + test.duration * 1000) return res.status(409).json({ error: 'Тестийн хугацаа хэтэрсэн. Дахин эхлүүлнэ үү.' });
 
-  const typed = String(req.body.typed ?? '').slice(0, 5000).split(' ').slice(0, test.words.length);
+  const typed = String(req.body.typed ?? '').slice(0, Math.max(5000, test.duration * 60)).split(' ').slice(0, test.words.length);
   if (!typed.join('').length) return res.status(400).json({ error: 'Юу ч шивээгүй байна.' });
   const score = T.scoreTyped(test.words, typed, test.duration);
   if (score.wpm > T.MAX_WPM || score.rawWpm > T.MAX_WPM * 1.3) return res.status(400).json({ error: 'Дүн хэт өндөр — хүчингүй гэж үзлээ.' });
@@ -78,7 +78,7 @@ router.post('/finish', async (req, res) => {
   const saved = await T.saveResult(req.user, test, score);
   const w = req.user.role === 'student' ? await wallet(req.user) : null;
   const pbs = await T.personalBests(req.user._id);
-  const myBestLang = Math.max(0, ...T.DURATIONS.map((d) => pbs[`${test.lang}:${d}`]?.wpm || 0));
+  const myBestLang = T.bestWpm(pbs, test.lang);
   res.json({
     ...score,
     isPb: saved.result.isPb,
@@ -112,7 +112,7 @@ router.get('/leaderboard', async (req, res) => {
     title: '🏆 Шивэлтийн rank',
     rows,
     lang, duration, period, classId, classes,
-    LANGS: T.LANGS, DURATIONS: T.DURATIONS, PERIODS: T.PERIODS, RULES: T.COIN_RULES,
+    LANGS: T.LANGS, DURATIONS: T.DURATIONS, MIN_DURATION: T.MIN_DURATION, MAX_DURATION: T.MAX_DURATION, PERIODS: T.PERIODS, RULES: T.COIN_RULES,
     staff: isStaff(req.user),
     query: new URLSearchParams({ lang, duration, period, ...(classId ? { class: classId } : {}) }).toString(),
   });

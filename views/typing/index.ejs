@@ -23,6 +23,7 @@
     <% DURATIONS.forEach(function (d) { %>
       <a href="?lang=<%= test.lang %>&duration=<%= d %>" class="<%= d === test.duration ? 'active' : '' %>">⏱ <%= d %>с</a>
     <% }) %>
+    <%- include('_custom-duration', { duration: test.duration, params: { lang: test.lang } }) %>
   </div>
 </div>
 
@@ -39,8 +40,10 @@
     <div class="ty-focus-hint" data-hint>👆 Энд дарж эхлээрэй — эхний үсэг дарахад цаг явж эхэлнэ</div>
   </div>
   <input class="ty-input" data-input autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Шивэх талбар">
+  <% if (test.lang === 'mn') { %><%- include('_keyboard-mn') %><% } %>
   <div class="ty-actions">
     <button class="btn" type="button" data-restart title="Tab + Enter">🔄 Дахин эхлэх</button>
+    <% if (test.lang === 'mn') { %><button class="switch" type="button" role="switch" aria-checked="false" data-kb-toggle><span class="switch-knob" aria-hidden="true"></span><span class="switch-label">⌨️ Үсгийн байрлал</span></button><% } %>
     <span class="muted small">Гарын хэлээ <strong><%= LANGS[test.lang].layout %></strong> болгоорой · <kbd>Tab</kbd> → <kbd>Enter</kbd> дахин эхлүүлнэ</span>
   </div>
   <p class="ty-layout-warn" data-layout-warn hidden>⚠️ Гарын хэл буруу байх шиг байна — <strong><%= LANGS[test.lang].layout %></strong> болгоно уу.</p>
@@ -62,13 +65,14 @@
 <div class="grid-2">
   <section class="card">
     <h2>🎯 Миний шилдэг</h2>
+    <% const cols = DURATIONS.includes(test.duration) ? DURATIONS : DURATIONS.concat(test.duration); %>
     <table class="table">
-      <thead><tr><th></th><% DURATIONS.forEach(function (d) { %><th class="num"><%= d %>с</th><% }) %></tr></thead>
+      <thead><tr><th></th><% cols.forEach(function (d) { %><th class="num"><%= d %>с</th><% }) %></tr></thead>
       <tbody>
         <% Object.values(LANGS).forEach(function (l) { %>
           <tr>
             <td><%= l.flag %> <%= l.name %></td>
-            <% DURATIONS.forEach(function (d) { const b = pbs[l.key + ':' + d]; %>
+            <% cols.forEach(function (d) { const b = pbs[l.key + ':' + d]; %>
               <td class="num"><% if (b) { %><strong><%= b.wpm %></strong> <span class="muted small"><%= b.accuracy %>%</span><% } else { %><span class="muted">—</span><% } %></td>
             <% }) %>
           </tr>
@@ -83,7 +87,7 @@
         </span>
       <% }) %>
     </div>
-    <p class="muted small">Тест бүр: 10 WPM тутамд 1 🪙 (дээд тал 5, өдөрт <%= RULES.dailyCap %> хүртэл) · хувийн шинэ амжилт +<%= RULES.pbBonus %> 🪙 · багш шилдэгүүдийг шагнана.</p>
+    <p class="muted small">Тест бүр: 10 WPM тутамд 1 🪙 (дээд тал 5, өдөрт <%= RULES.dailyCap %> хүртэл) · хувийн шинэ амжилт +<%= RULES.pbBonus %> 🪙 (<%= DURATIONS.join('/') %>с тестэд) · багш шилдэгүүдийг шагнана.</p>
   </section>
 
   <section class="card">
