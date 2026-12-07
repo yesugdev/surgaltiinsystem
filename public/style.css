@@ -1551,7 +1551,7 @@ form.inline { display: inline; }
 .ty-stats-live { display: flex; align-items: baseline; gap: 14px; min-height: 2.2rem; }
 .ty-timer { font-size: 1.9rem; font-weight: 700; color: var(--primary); font-variant-numeric: tabular-nums; }
 .ty-words-wrap { position: relative; height: calc(2.1rem * 1.6 * 3); overflow: hidden; cursor: text; margin: 6px 0 12px; }
-.ty-words { display: flex; flex-wrap: wrap; font: 500 2.1rem/1.6 ui-monospace, "Cascadia Mono", "Roboto Mono", Consolas, monospace; color: #a3a9b6; transition: margin-top 0.12s ease; user-select: none; }
+.ty-words { position: relative; display: flex; flex-wrap: wrap; font: 500 2.1rem/1.6 ui-monospace, "Cascadia Mono", "Roboto Mono", Consolas, monospace; color: #a3a9b6; transition: margin-top 0.12s ease; user-select: none; }
 .ty-word { margin-right: 0.6em; border-bottom: 2px solid transparent; }
 .ty-word.is-error { border-bottom-color: var(--red); }
 .ty-l.is-ok { color: var(--text); }

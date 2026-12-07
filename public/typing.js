@@ -76,25 +76,23 @@
     placeCaret();
   }
 
+  // Байрлалыг offsetTop/Left-ээр (үгсийн хайрцагт харьцангуй) тооцно — гүйлгэх хөдөлгөөний (transition)
+  // дунд getBoundingClientRect хуучин байрлал буцааж, хязгааргүй гүйлгэдэг байсныг засав.
   function placeCaret() {
     var el = box.children[state.idx];
     if (!el) return;
     var letters = el.children;
     var pos = input.value.length;
-    var base = wrap.getBoundingClientRect();
-    var r, x;
-    if (pos < letters.length) { r = letters[pos].getBoundingClientRect(); x = r.left; }
-    else { r = (letters[letters.length - 1] || el).getBoundingClientRect(); x = r.right; }
-    // 3 мөр харагдана: одоогийн үг 3-р мөрөнд орвол дээш гүйлгэнэ
-    var lineH = r.height * 1.6 || 40;
-    var top = r.top - base.top;
-    if (top > lineH * 1.5) {
-      var cur = parseFloat(box.style.marginTop) || 0;
-      box.style.marginTop = (cur - lineH) + 'px';
-      return placeCaret();
-    }
-    caret.style.transform = 'translate(' + (x - base.left) + 'px,' + top + 'px)';
-    caret.style.height = r.height + 'px';
+    var ref = pos < letters.length ? letters[pos] : letters[letters.length - 1] || el;
+    var x = ref.offsetLeft + (pos < letters.length ? 0 : ref.offsetWidth);
+    var lineH = parseFloat(getComputedStyle(box).lineHeight) || ref.offsetHeight || 40;
+    // 3 мөр харагдана: одоогийн үг 2-р мөрөнд байхаар гүйлгэнэ (эхний мөрөнд бол гүйлгэхгүй)
+    var line = Math.round(el.offsetTop / lineH);
+    var shift = -Math.max(0, line - 1) * lineH;
+    if (box.style.marginTop !== shift + 'px') box.style.marginTop = shift + 'px';
+    var top = ref.offsetTop + shift;
+    caret.style.transform = 'translate(' + x + 'px,' + top + 'px)';
+    caret.style.height = ref.offsetHeight + 'px';
   }
 
   // ---------- Тооцоо (серверийнхтэй ижил) ----------
