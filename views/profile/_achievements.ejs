@@ -1,0 +1,89 @@
+<%# 🏅 Амжилт: Өрсөлдөөнт Coding (rank, оноо, чимэглэл) + ⌨️ шивэлт + 🪙 зоос. ach = src/achievements.js %>
+<% if (locals.ach) { const c = ach.coding; const t = ach.typing; const w = ach.wallet; const medal = function (r) { return (r === 1 ? '🥇 ' : r === 2 ? '🥈 ' : r === 3 ? '🥉 ' : '#') + r; }; %>
+<section class="pf-section pf-ach">
+  <div class="pf-ach-head">
+    <h2>🏅 Амжилт</h2>
+    <div class="pf-coins" title="Нэгдсэн хэтэвч">
+      <strong>🪙 <%= w.balance %></strong>
+      <span class="muted small">💻 <%= w.sources.coding %> · ⌨️ <%= w.sources.typing %> · 🎁 <%= w.sources.teacher %> · 🛒 −<%= w.spent %></span>
+      <% if (own) { %><a class="small" href="/typing/coins">түүх →</a><% } %>
+    </div>
+  </div>
+
+  <div class="pf-ach-grid">
+    <% if (c) { %>
+      <section class="card pf-ach-card tier-<%= c.tier.key %>">
+        <div class="pf-ach-title">
+          <h3>💻 Өрсөлдөөнт Coding</h3>
+          <% if (own && c.isPlayer) { %><a class="small" href="/coding/u/<%= student._id %>">Coding профайл →</a><% } %>
+        </div>
+        <div class="pf-tier">
+          <span class="pf-tier-icon"><%= c.tier.icon %></span>
+          <div class="pf-tier-body">
+            <span class="tier-badge"><%= c.tier.name %> · <%= c.ratingPoints %> оноо</span>
+            <% if (c.tier.next) { %>
+              <div class="tier-progress"><span style="width: <%= c.tier.progress %>%"></span></div>
+              <span class="small muted"><%= c.tier.next.icon %> <%= c.tier.next.name %> хүртэл <strong><%= c.tier.toNext %></strong> ranking оноо</span>
+            <% } else { %><span class="small">Хамгийн дээд зэрэглэл! 🎉</span><% } %>
+          </div>
+        </div>
+        <div class="pf-ach-stats">
+          <div><strong><%= c.rank ? medal(c.rank) : '—' %></strong><span>rank<%= c.rank ? ' / ' + c.players : '' %></span></div>
+          <div><strong><%= c.solved %></strong><span>бодсон бодлого</span></div>
+          <div><strong><%= c.contests %></strong><span>contest</span></div>
+          <div><strong><%= c.bestPlace ? medal(c.bestPlace) : '—' %></strong><span>шилдэг байр</span></div>
+        </div>
+        <% if (!c.rank) { %><p class="small muted">🎯 Contest-д оролцож rank авна.</p><% } %>
+        <% const col = c.collection; %>
+        <h4>🎁 Чимэглэлүүд <span class="muted small"><%= col.count %> ширхэг<% if (col.value) { %> · ✨ <%= col.value.toLocaleString('en-US') %> 🪙 үнэтэй<% } %></span></h4>
+        <% if (!col.count) { %>
+          <p class="small muted">Дэлгүүрээс зоосоор аватар, хүрээ, badge, өнгө авч болно.</p>
+        <% } else { %>
+          <% if (col.titles.length) { %><div class="pf-col-row pf-col-badges"><% col.titles.forEach(function (x) { %><span class="pf-col-badge" title="Badge: <%= x.name %>"><%- include('../coding/_badge', { b: x, size: 64 }) %><small><%= x.name %></small></span><% }) %></div><% } %>
+          <div class="pf-col-row">
+            <% col.frames.forEach(function (x) { %><span class="lb-item lb-frame frame-chip-<%= x.key %>" title="Хүрээ: <%= x.name %>"><%= x.icon %></span><% }) %>
+            <% col.avatars.forEach(function (x) { %><span class="pf-col-avatar" title="Аватар"><img src="<%= ach.avatarImg(x.key) %>" alt="" loading="lazy" decoding="async" onerror="this.remove()"><span><%= x.icon %></span></span><% }) %>
+            <% col.colors.forEach(function (x) { %><span class="lb-swatch av-color-<%= x.key %>" title="Өнгө: <%= x.name %>"></span><% }) %>
+          </div>
+        <% } %>
+      </section>
+    <% } %>
+
+    <section class="card pf-ach-card">
+      <div class="pf-ach-title">
+        <h3>⌨️ Шивэлтийн хурд</h3>
+        <% if (own) { %><a class="small" href="/typing">Тест өгөх →</a><% } %>
+      </div>
+      <% if (!t.tests) { %>
+        <p class="muted"><%= own ? 'Шивэлтийн тест хараахан өгөөгүй байна. Эхний тестээ өгөөд зоос аваарай! 🚀' : 'Шивэлтийн тест хараахан өгөөгүй.' %></p>
+      <% } else { %>
+        <div class="pf-type-langs">
+          <% t.langs.forEach(function (l) { %>
+            <div class="pf-type-lang">
+              <div class="pf-type-top">
+                <span class="pf-type-name"><%= l.flag %> <%= l.name %></span>
+                <% if (l.rank) { %><span class="badge badge-blue" title="Бүх цагийн rank (<%= l.best.duration %>с)"><%= medal(l.rank.rank) %> / <%= l.rank.players %></span><% } %>
+              </div>
+              <% if (l.best) { %>
+                <div class="pf-type-best"><strong><%= l.best.wpm %></strong> <span>WPM</span> <small class="muted"><%= l.best.accuracy %>% · <%= l.best.duration %>с</small></div>
+                <div class="pf-type-durs">
+                  <% l.byDuration.forEach(function (d) { %><span><small><%= d.duration %>с</small> <%= d.wpm != null ? d.wpm : '—' %></span><% }) %>
+                </div>
+              <% } else { %><div class="pf-type-best muted">—</div><% } %>
+              <div class="pf-type-ladder" title="WPM шат">
+                <% l.milestones.forEach(function (m) { %><span class="<%= m.done ? 'is-done' : '' %>" title="<%= m.wpm %> WPM<%= m.done ? ' ✓' : ' → +' + m.coins + ' 🪙' %>"><%= m.icon %></span><% }) %>
+              </div>
+              <% if (l.next) { %><span class="small muted">Дараагийн шат: <%= l.next.icon %> <%= l.next.wpm %> WPM</span><% } %>
+            </div>
+          <% }) %>
+        </div>
+        <div class="pf-ach-stats pf-ach-stats-3">
+          <div><strong><%= t.tests %></strong><span>тест</span></div>
+          <div><strong><%= t.coins %></strong><span>🪙 шивэлтээс</span></div>
+          <div><strong><%= t.langs.reduce(function (s, l) { return s + l.milestones.filter(function (m) { return m.done; }).length; }, 0) %></strong><span>шат давсан</span></div>
+        </div>
+      <% } %>
+    </section>
+  </div>
+</section>
+<% } %>

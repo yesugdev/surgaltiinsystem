@@ -1606,3 +1606,47 @@ form.inline { display: inline; }
   .ty-sources { grid-template-columns: repeat(2, 1fr); }
   .ty-result-main { gap: 18px; }
 }
+
+/* ---------- 🏅 Профайл: амжилт (Coding + шивэлт) ---------- */
+.pf-avatar-look { flex-shrink: 0; }
+.pf-ach { margin-bottom: 16px; }
+.pf-ach-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.pf-ach-head h2 { margin: 0; }
+.pf-coins { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); }
+.pf-coins strong { font-size: 1.1rem; }
+.pf-ach-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+.pf-ach-grid > .card { margin-bottom: 0; }
+.pf-ach-card h3 { margin: 0; }
+.pf-ach-card h4 { margin: 14px 0 6px; font-size: 0.95rem; }
+.pf-ach-title { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+.pf-ach-card[class*="tier-"] { border-top: 4px solid var(--tier, var(--primary)); }
+.pf-tier { display: flex; gap: 12px; align-items: center; }
+.pf-tier-icon { font-size: 2.4rem; line-height: 1; }
+.pf-tier-body { display: flex; flex-direction: column; align-items: flex-start; flex: 1; min-width: 0; }
+.pf-tier-body .tier-progress { width: 100%; }
+.pf-ach-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+.pf-ach-stats-3 { grid-template-columns: repeat(3, 1fr); }
+.pf-ach-stats > div { display: flex; flex-direction: column; align-items: center; padding: 8px 4px; border-radius: 10px; background: #f6f7fa; text-align: center; }
+.pf-ach-stats strong { font-size: 1.25rem; line-height: 1.2; }
+.pf-ach-stats span { font-size: 0.75rem; color: var(--muted); }
+.pf-col-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+.pf-col-badge { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; width: 84px; text-align: center; }
+.pf-col-badge small { font-size: 0.72rem; font-weight: 600; line-height: 1.2; }
+.pf-col-avatar { position: relative; display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: #f3f4f8; border: 1px solid var(--border); font-size: 1.2rem; overflow: hidden; }
+.pf-col-avatar img { position: absolute; inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); object-fit: contain; }
+.pf-col-avatar img + span { visibility: hidden; }
+.pf-type-langs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pf-type-lang { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 12px; background: #f6f7fa; }
+.pf-type-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.pf-type-name { font-weight: 600; }
+.pf-type-best strong { font-size: 2rem; font-weight: 800; color: var(--primary); line-height: 1.1; }
+.pf-type-best span { font-weight: 600; color: var(--muted); }
+.pf-type-durs { display: flex; gap: 10px; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.pf-type-durs small { color: var(--muted); }
+.pf-type-ladder { display: flex; gap: 3px; font-size: 1.05rem; }
+.pf-type-ladder span { filter: grayscale(1); opacity: 0.35; }
+.pf-type-ladder span.is-done { filter: none; opacity: 1; }
+@media (max-width: 720px) {
+  .pf-type-langs { grid-template-columns: 1fr; }
+  .pf-ach-stats { grid-template-columns: repeat(2, 1fr); }
+}

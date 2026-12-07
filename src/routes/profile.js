@@ -4,6 +4,7 @@ const { User, Class } = require('../models');
 const { requireRole } = require('../middleware/auth');
 const { isId } = require('../helpers');
 const { buildProfile, classOverview, canView, staffClassIds } = require('../profile');
+const { buildAchievements, ACHIEVEMENT_FIELDS } = require('../achievements');
 
 const router = express.Router();
 router.use(requireRole());
@@ -11,13 +12,14 @@ router.use(requireRole());
 const notFound = (res) => res.status(404).render('error', { title: 'Олдсонгүй', message: 'Сурагч олдсонгүй.' });
 
 async function renderProfile(req, res, student) {
-  const data = await buildProfile(student, req.user);
+  const [data, ach] = await Promise.all([buildProfile(student, req.user), buildAchievements(student)]);
   res.render('profile/show', {
     title: req.user.role === 'student' ? 'Миний профайл' : student.fullName,
     student,
     own: String(req.user._id) === String(student._id),
     isStaff: req.user.role !== 'student',
     ...data,
+    ach,
   });
 }
 
@@ -39,7 +41,7 @@ router.get('/', async (req, res) => {
 router.get('/:id', async (req, res) => {
   if (!isId(req.params.id)) return notFound(res);
   if (req.user.role === 'student' && req.params.id === String(req.user._id)) return res.redirect('/profile');
-  const student = await User.findById(req.params.id).select('fullName username role classIds active createdAt ratingPoints').lean();
+  const student = await User.findById(req.params.id).select('fullName username role classIds active createdAt ' + ACHIEVEMENT_FIELDS).lean();
   if (!(await canView(req.user, student))) return notFound(res);
   return renderProfile(req, res, student);
 });

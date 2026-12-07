@@ -10,9 +10,13 @@
 <% if (isStaff) { %><a href="/profile<%= cls ? '?class=' + cls.ids[0] : '' %>" class="back">← Сурагчдын явц</a><% } %>
 
 <section class="card pf-hero">
-  <div class="pf-avatar" aria-hidden="true"><%= initials.charAt(0).toUpperCase() %></div>
+  <% if (ach && (ach.look.avatar || ach.look.frame || ach.look.color)) { %>
+    <div class="pf-avatar-look"><%- include('../coding/_avatar', { look: ach.look, initials: initials.charAt(0).toUpperCase(), size: 'xl', animate: true }) %></div>
+  <% } else { %>
+    <div class="pf-avatar" aria-hidden="true"><%= initials.charAt(0).toUpperCase() %></div>
+  <% } %>
   <div class="pf-id">
-    <h1><%= student.fullName %></h1>
+    <h1 class="<%= ach && ach.look.color ? 'name-' + ach.look.color : '' %>"><%= student.fullName %><% if (ach) { %> <%- include('../coding/_title', { look: ach.look }) %><% } %></h1>
     <p class="muted">
       <% if (cls) { cls.list.forEach(function (c) { %><span class="badge badge-blue"><%= c.name %></span><% }) } %>
       <code><%= student.username %></code>
@@ -40,6 +44,8 @@
     <div><div class="pf-kpi-label">Шалгалтын дундаж</div><div class="pf-kpi-sub"><%= summary.examsPending ? summary.examsPending + ' шалгалт шалгагдаж буй' : 'дүгнэгдсэн шалгалтаар' %></div></div>
   </div>
 </div>
+
+<%- include('_achievements') %>
 
 <div class="pf-grid">
   <section class="card pf-chart-card pf-wide">
