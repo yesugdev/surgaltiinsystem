@@ -1650,3 +1650,33 @@ form.inline { display: inline; }
   .pf-type-langs { grid-template-columns: 1fr; }
   .pf-ach-stats { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* ---------- 🖼 Хүрээ: SVG дүрслэл (public/frame-art.js) ---------- */
+.av-frame.has-art { overflow: visible; }
+.av-frame.has-art::before, .av-frame.has-art::after { content: none; display: none; }
+.av-frame.has-art > .avatar { box-shadow: none; }
+.frame-art { position: absolute; inset: -14%; width: 128%; height: 128%; z-index: 1; pointer-events: none; overflow: visible; }
+.frame-art * { transform-box: view-box; }
+.frame-art .fa-spin { transform-origin: 60px 60px; animation: fa-spin var(--d, 10s) linear infinite; }
+.frame-art .fa-rev { animation-direction: reverse; }
+.frame-art .fa-glow { filter: drop-shadow(0 0 2.5px var(--g, #fff)); animation: fa-glow 2.4s ease-in-out infinite; }
+.frame-art .fa-pulse, .frame-art .fa-twinkle, .frame-art .fa-twirl, .frame-art .fa-sway, .frame-art .fa-bob { transform-box: fill-box; transform-origin: center; }
+.frame-art .fa-pulse { animation: fa-pulse 1.4s ease-in-out infinite var(--delay, 0s); }
+.frame-art .fa-twinkle { animation: fa-twinkle 1.8s ease-in-out infinite var(--delay, 0s); }
+.frame-art .fa-blink { animation: fa-blink 1.6s steps(2, jump-none) infinite var(--delay, 0s); }
+.frame-art .fa-twirl { animation: fa-spin 6s linear infinite var(--delay, 0s); }
+.frame-art .fa-sway { animation: fa-sway 2.8s ease-in-out infinite var(--delay, 0s); }
+.frame-art .fa-bob { animation: fa-bob 2.6s ease-in-out infinite; }
+.frame-art .fa-flicker { transform-box: fill-box; transform-origin: 50% 100%; animation: fa-flicker 0.9s ease-in-out infinite alternate var(--delay, 0s); }
+.frame-art .fa-flames { filter: drop-shadow(0 0 2px rgba(249, 115, 22, 0.8)); }
+.frame-art .fa-fall { animation: fa-fall 4.5s ease-in infinite var(--delay, 0s); opacity: 0; }
+@keyframes fa-spin { to { transform: rotate(360deg); } }
+@keyframes fa-glow { 50% { filter: drop-shadow(0 0 5px var(--g, #fff)) brightness(1.15); } }
+@keyframes fa-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.3); } }
+@keyframes fa-twinkle { 0%, 100% { opacity: 0.2; transform: scale(0.6) rotate(0); } 50% { opacity: 1; transform: scale(1.15) rotate(45deg); } }
+@keyframes fa-blink { 50% { opacity: 0.25; } }
+@keyframes fa-sway { 0%, 100% { transform: rotate(-12deg); } 50% { transform: rotate(12deg); } }
+@keyframes fa-bob { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-2px) rotate(3deg); } }
+@keyframes fa-flicker { 0% { transform: scale(0.85, 0.8) skewX(-4deg); } 50% { transform: scale(1.05, 1.1); } 100% { transform: scale(0.95, 1.2) skewX(5deg); } }
+@keyframes fa-fall { 0% { opacity: 0; transform: translate(0, -6px) rotate(0); } 15% { opacity: 1; } 85% { opacity: 0.9; } 100% { opacity: 0; transform: translate(-10px, 30px) rotate(200deg); } }
+@media (prefers-reduced-motion: reduce) { .frame-art *, .frame-art { animation: none !important; } .frame-art .fa-fall { display: none; } }

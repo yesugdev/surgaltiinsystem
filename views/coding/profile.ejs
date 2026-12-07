@@ -121,6 +121,13 @@
               wrap.appendChild(preview);
             }
             wrap.className = 'av-frame av-frame-xl frame-' + input.value;
+            // SVG хүрээг сольж тавина (public/frame-art.js)
+            var old = wrap.querySelector('.frame-art');
+            if (old) old.remove();
+            if (window.frameArt) {
+              var art = window.frameArt(input.value);
+              if (art) { wrap.insertAdjacentHTML('afterbegin', art); wrap.classList.add('has-art'); }
+            }
           } else if (wrap) {
             wrap.parentNode.insertBefore(preview, wrap);
             wrap.remove();
@@ -131,4 +138,4 @@
   })();
 </script>
 <p class="muted small attribution">Хөдөлгөөнт аватар: <a href="https://googlefonts.github.io/noto-emoji-animation/" target="_blank" rel="noopener">Google Noto Animated Emoji</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>
-<%- include('../partials/footer') %>
+<%- include('../partials/footer', { scripts: ['/frame-art.js'] }) %>
