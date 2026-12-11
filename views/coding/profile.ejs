@@ -11,7 +11,7 @@
       <%- include('_title', { look: look }) %>
     </div>
   </div>
-  <p class="muted small">Энд таны эзэмшдэг аватар, өнгө, хүрээ, badge харагдана. Бусад сурагч таны <a href="/coding/u/<%= user._id %>">👤 профайлыг</a> харж чадна.<% if (lockedCount) { %> Дахиад <%= lockedCount %> зүйлийг <a href="/coding/shop">🛒 дэлгүүрээс</a> зоосоор аваарай!<% } %></p>
+  <p class="muted small">Энд таны эзэмшдэг аватар, өнгө, хүрээ, badge харагдана. Бусад сурагч таны <a href="/profile/<%= user._id %>?view=public">👤 профайлыг</a> харж чадна. <a href="/profile#photo">📷 Өөрийн зураг</a>.<% if (lockedCount) { %> Дахиад <%= lockedCount %> зүйлийг <a href="/coding/shop">🛒 дэлгүүрээс</a> зоосоор аваарай!<% } %></p>
 </section>
 
 <form method="post" action="/coding/profile" class="form">
@@ -26,8 +26,13 @@
       <% avatars.forEach(function (a) { %>
         <label class="cosmetic <%= selectedAvatar === a.key ? 'is-selected' : '' %>">
           <input type="radio" name="avatar" value="<%= a.key %>" data-anim="<%= a.anim %>" <%= selectedAvatar === a.key ? 'checked' : '' %>>
+          <% if (a.photo) { %>
+            <span class="cosmetic-face"><% if (user.codingPhoto) { %><img class="av-img av-photo" src="/profile/photo/<%= user._id %>?v=<%= user.codingPhoto %>" alt=""><% } %><span class="av-face"><%= a.icon %></span></span>
+            <small><%= user.codingPhoto ? 'Миний зураг' : '📷 Зураг оруулаагүй' %></small>
+          <% } else { %>
           <span class="cosmetic-face"><img class="av-img" src="<%= avatarImg(a.key) %>" alt="" loading="lazy" decoding="async" onerror="this.remove()"><span class="av-face anim-<%= a.anim %>"><%= a.icon %></span></span>
           <small> </small>
+          <% } %>
         </label>
       <% }) %>
       <a class="cosmetic cosmetic-shop" href="/coding/shop"><span class="cosmetic-face">🛒</span><small>Дэлгүүр</small></a>
@@ -96,12 +101,16 @@
           var face = input.closest('.cosmetic').querySelector('.av-face, .cosmetic-initials').textContent.trim();
           preview.textContent = '';
           if (input.value) {
-            var img = document.createElement('img');
-            img.className = 'av-img';
-            img.src = '/img/avatars/' + input.value + '.webp';
-            img.alt = '';
-            img.onerror = function () { img.remove(); };
-            preview.appendChild(img);
+            // Сонголтын зургийг (📷 өөрийн зураг ч) урьдчилсан харагдацад хуулна
+            var src = input.closest('.cosmetic').querySelector('img');
+            if (src) {
+              var img = document.createElement('img');
+              img.className = src.className;
+              img.src = src.src;
+              img.alt = '';
+              img.onerror = function () { img.remove(); };
+              preview.appendChild(img);
+            }
             var span = document.createElement('span');
             span.className = 'av-face anim-' + (input.dataset.anim || 'none');
             span.textContent = face;

@@ -28,7 +28,7 @@
       <span class="rank-avatar-badge" aria-hidden="true"><%= me.tier.icon %></span>
     </a>
     <div>
-      <span class="muted small">Таны зэрэглэл · <%= me.tier.level %>-р түвшин · <a href="/coding/profile">🎨 Аватар</a> · <a href="/coding/u/<%= user._id %>">👤 Миний профайл</a></span>
+      <span class="muted small">Таны зэрэглэл · <%= me.tier.level %>-р түвшин · <a href="/coding/profile">🎨 Аватар</a> · <a href="/profile/<%= user._id %>?view=public">👤 Миний профайл</a></span>
       <%- include('_title', { look: me.look }) %>
       <h2 class="rank-name"><%= me.tier.name %></h2>
       <% if (me.tier.next) { %>
@@ -47,7 +47,7 @@
     <a class="rank-top" href="/coding/standings">
       <span class="muted small">Тэргүүлэгчид</span>
       <% top.forEach(function (r, i) { %>
-        <span class="rank-top-row"><%= ['🥇', '🥈', '🥉'][i] %> <%= r.student.fullName %> <b><%= r.student.ratingPoints %></b></span>
+        <span class="rank-top-row"><%= ['🥇', '🥈', '🥉'][i] %> <a class="name-link" href="/profile/<%= r.student._id %>"><%= r.student.fullName %></a> <b><%= r.student.ratingPoints %></b></span>
       <% }) %>
     </a>
   <% } %>

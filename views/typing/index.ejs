@@ -95,7 +95,7 @@
         <% top.forEach(function (r) { %>
           <li class="<%= String(r.student._id) === String(user._id) ? 'me' : '' %>">
             <span class="ty-medal"><%= r.rank === 1 ? '🥇' : r.rank === 2 ? '🥈' : r.rank === 3 ? '🥉' : r.rank %></span>
-            <span class="ty-top-name"><%= r.student.fullName %><% if (r.student.className) { %> <small class="muted"><%= r.student.className %></small><% } %></span>
+            <span class="ty-top-name"><a class="name-link" href="/profile/<%= r.student._id %>"><%= r.student.fullName %></a><% if (r.student.className) { %> <small class="muted"><%= r.student.className %></small><% } %></span>
             <strong><%= r.wpm %></strong> <small class="muted">WPM</small>
           </li>
         <% }) %>

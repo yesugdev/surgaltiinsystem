@@ -1,0 +1,74 @@
+<%- include('../partials/header') %>
+<%# 👤 Бусдад харагдах профайл: чимэглэл, Coding, шивэлтийн амжилт. Дүн, шалгалтын мэдээлэл ОРОХГҮЙ. %>
+<% const look = ach.look; const c = ach.coding; const t = ach.typing;
+   const initials = (student.fullName.split(/\s+/).filter(Boolean).slice(-1)[0] || '?').charAt(0).toUpperCase();
+   const bestEn = t.langs.find(function (l) { return l.key === 'en'; }); const bestMn = t.langs.find(function (l) { return l.key === 'mn'; });
+   const medal = function (r) { return (r === 1 ? '🥇 ' : r === 2 ? '🥈 ' : r === 3 ? '🥉 ' : '#') + r; }; %>
+
+<% if (preview) { %>
+  <div class="pp2-preview">
+    👁 <%= own ? 'Бусад сурагчдад таны профайл ингэж харагдана' : 'Бусад сурагчдад ингэж харагдана' %> — дүн, шалгалтын мэдээлэл харагдахгүй.
+    <a href="<%= own ? '/profile' : '/profile/' + student._id %>">← Бүтэн профайл</a>
+  </div>
+<% } %>
+
+<section class="pp2-hero <%= c ? 'tier-' + c.tier.key : 'tier-newbie' %> <%= look.color ? 'pp2-bg-' + look.color : '' %>">
+  <div class="pp2-banner" aria-hidden="true">
+    <span class="pp2-orb pp2-orb-1"></span><span class="pp2-orb pp2-orb-2"></span><span class="pp2-orb pp2-orb-3"></span>
+  </div>
+  <div class="pp2-body">
+    <div class="pp2-avatar"><%- include('../coding/_avatar', { look: look, initials: initials, size: '2xl', animate: true }) %></div>
+    <div class="pp2-id">
+      <h1 class="<%= look.color ? 'name-' + look.color : '' %>"><%= student.fullName %></h1>
+      <div class="pp2-tags">
+        <%- include('../coding/_title', { look: look }) %>
+        <% if (c) { %><span class="tier-badge"><%= c.tier.icon %> <%= c.tier.name %></span><% } %>
+        <% classNames.forEach(function (n) { %><span class="badge badge-blue"><%= n %></span><% }) %>
+      </div>
+      <% if (own) { %>
+        <div class="pp2-actions">
+          <a class="btn btn-sm" href="/profile#photo">📷 Зураг</a>
+          <% if (locals.canCoding) { %><a class="btn btn-sm" href="/coding/profile">🎨 Чимэглэл</a> <a class="btn btn-sm" href="/coding/shop">🛒 Дэлгүүр</a><% } %>
+        </div>
+      <% } else if (isStaff) { %>
+        <div class="pp2-actions">
+          <a class="btn btn-sm" href="/profile/<%= student._id %>">📊 Бүтэн профайл</a>
+          <% if (student.codingPhoto) { %>
+            <form method="post" action="/profile/photo/<%= student._id %>/delete" class="inline" data-confirm="<%= student.fullName %>-ийн зургийг устгах уу?"><button class="btn btn-sm btn-ghost">🗑 Зургийг устгах</button></form>
+          <% } %>
+        </div>
+      <% } %>
+    </div>
+    <div class="pp2-stats">
+      <% if (c) { %>
+        <div><strong><%= c.rank ? medal(c.rank) : '—' %></strong><span>💻 Coding rank</span></div>
+        <div><strong><%= c.solved %></strong><span>🧩 бодсон</span></div>
+      <% } %>
+      <div><strong><%= bestEn && bestEn.best ? bestEn.best.wpm : '—' %></strong><span>🇬🇧 WPM</span></div>
+      <div><strong><%= bestMn && bestMn.best ? bestMn.best.wpm : '—' %></strong><span>🇲🇳 WPM</span></div>
+      <% if (c && c.collection.count) { %><div><strong>✨ <%= c.collection.count %></strong><span>чимэглэл</span></div><% } %>
+    </div>
+  </div>
+</section>
+
+<%- include('_achievements', { publicView: true }) %>
+
+<% if (c && c.history.length) { %>
+  <section class="card pp2-history">
+    <h2>🏁 Contest-ийн түүх</h2>
+    <table class="table">
+      <thead><tr><th>Contest</th><th class="num">Оноо</th><th class="num">Байр</th><th class="num">Ranking</th></tr></thead>
+      <tbody>
+        <% c.history.forEach(function (h) { %>
+          <tr>
+            <td><% if (canContests) { %><a href="/coding/contests/<%= h.contest._id %>"><% } %><%= h.contest.kind === 'placement' ? '🎯' : '🏁' %> <%= h.contest.title %><% if (canContests) { %></a><% } %></td>
+            <td class="num"><%= h.score %> / <%= h.maxScore %></td>
+            <td class="num"><%= h.place ? (h.place === 1 ? '🥇' : h.place === 2 ? '🥈' : h.place === 3 ? '🥉' : h.place) : '—' %></td>
+            <td class="num"><% const d = (h.ratingAfter || 0) - (h.ratingBefore || 0); %><strong class="<%= d >= 0 ? 'ty-pos' : 'ty-neg' %>"><%= d >= 0 ? '+' : '' %><%= d %></strong><%= h.placement ? ' 🎯' : '' %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </section>
+<% } %>
+<%- include('../partials/footer') %>

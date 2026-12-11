@@ -204,7 +204,7 @@ async function leaderboard({ lang = 'en', duration = 30, period = 'all', classId
     { $sort: { wpm: -1, accuracy: -1, at: 1 } },
     { $limit: limit },
   ]);
-  const users = await User.find({ _id: { $in: best.map((b) => b._id) } }).select('fullName classIds codingAvatar codingColor codingFrame codingTitle codingOwned').lean();
+  const users = await User.find({ _id: { $in: best.map((b) => b._id) } }).select('fullName classIds codingAvatar codingPhoto codingColor codingFrame codingTitle codingOwned').lean();
   const umap = new Map(users.map((u) => [String(u._id), u]));
   const classes = await Class.find({ _id: { $in: users.flatMap((u) => u.classIds || []) } }).select('name').lean();
   const cmap = new Map(classes.map((c) => [String(c._id), c.name]));

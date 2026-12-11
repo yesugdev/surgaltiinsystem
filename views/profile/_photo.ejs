@@ -1,0 +1,29 @@
+<%# 📷 Өөрийн зураг оруулах (дэлгүүрээс авсан сурагч). public/photo-upload.js зургийг тайрч 320×320 болгоно. %>
+<section class="card pf-photo" id="photo">
+  <div class="pf-photo-head">
+    <h2>📷 Миний зураг</h2>
+    <span class="muted small">Зургаа хүссэн үедээ сольж болно. Зохисгүй зургийг багш устгана.</span>
+  </div>
+  <form method="post" action="/profile/photo" class="pf-photo-form" data-photo-form>
+    <div class="pf-photo-stage" data-stage>
+      <canvas width="320" height="320" data-canvas aria-label="Зургийн урьдчилсан харагдац"></canvas>
+      <div class="pf-photo-empty" data-empty>
+        <% if (student.codingPhoto) { %><img src="/profile/photo/<%= student._id %>?v=<%= student.codingPhoto %>" alt="Одоогийн зураг"><% } else { %><span>📷</span><% } %>
+      </div>
+    </div>
+    <div class="pf-photo-controls">
+      <label class="btn">🖼 Зураг сонгох<input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp" data-file hidden></label>
+      <label class="pf-photo-zoom" data-zoom-wrap hidden>🔍 Томруулах <input type="range" min="1" max="3" step="0.01" value="1" data-zoom></label>
+      <p class="muted small" data-hint>Зургаа чирж байрлуулна. Дугуй хүрээнд багтсан хэсэг харагдана.</p>
+      <input type="hidden" name="photo" data-output>
+      <div class="pf-photo-actions">
+        <button class="btn btn-primary" data-save disabled>💾 Хадгалах</button>
+      </div>
+    </div>
+  </form>
+  <% if (student.codingPhoto) { %>
+    <form method="post" action="/profile/photo/<%= student._id %>/delete" data-confirm="Зургаа устгах уу? (Дахин хүссэн үедээ оруулж болно)" class="pf-photo-del">
+      <button class="btn btn-ghost btn-sm">🗑 Зураг устгах</button>
+    </form>
+  <% } %>
+</section>

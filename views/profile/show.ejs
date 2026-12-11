@@ -23,8 +23,17 @@
       <% if (summary.lastActive) { %> · Сүүлд идэвхтэй: <%= fmtDate(summary.lastActive) %><% } %>
     </p>
   </div>
-  <% if (isStaff && user.role === 'admin') { %><a class="btn btn-sm" href="/admin/users/<%= student._id %>">Хэрэглэгч засах</a><% } %>
+  <div class="pf-hero-actions">
+    <a class="btn btn-sm" href="/profile/<%= student._id %>?view=public" title="Бусад сурагчдад харагдах профайл (дүн, шалгалтгүй)">👁 Бусдад харагдах</a>
+    <% if (isStaff && student.codingPhoto) { %>
+      <form method="post" action="/profile/photo/<%= student._id %>/delete" class="inline" data-confirm="<%= student.fullName %>-ийн зургийг устгах уу?"><button class="btn btn-sm btn-ghost">🗑 Зургийг устгах</button></form>
+    <% } %>
+    <% if (isStaff && user.role === 'admin') { %><a class="btn btn-sm" href="/admin/users/<%= student._id %>">Хэрэглэгч засах</a><% } %>
+  </div>
 </section>
+<% if (canPhoto) { %><%- include('_photo') %><% } else if (own && locals.canCoding) { %>
+  <a class="pf-photo-promo" href="/coding/shop#photo">📷 Профайлдаа <strong>өөрийн зургаа</strong> тавимаар байна уу? Дэлгүүрээс 500 🪙-оор нээгээрэй →</a>
+<% } %>
 
 <div class="pf-kpis">
   <div class="card pf-kpi">
@@ -169,4 +178,4 @@
 </section>
 
 <script type="application/json" id="profile-data"><%- JSON.stringify(chartData).replace(/</g, '\x5cu003c') %></script>
-<%- include('../partials/footer', { scripts: ['/vendor/echarts.js', '/profile.js'] }) %>
+<%- include('../partials/footer', { scripts: ['/vendor/echarts.js', '/profile.js', '/photo-upload.js'] }) %>

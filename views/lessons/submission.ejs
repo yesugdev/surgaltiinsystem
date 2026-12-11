@@ -3,7 +3,7 @@
 <div class="page-head">
   <div>
     <a href="<%= b %>" class="back">← <%= task.title %></a>
-    <h1><%= student ? student.fullName : 'Устгагдсан сурагч' %></h1>
+    <h1><% if (student) { %><a class="name-link" href="/profile/<%= student._id %>"><%= student.fullName %></a><% } else { %>Устгагдсан сурагч<% } %></h1>
     <p class="muted"><%= cls ? cls.name + ' · ' : '' %>Илгээсэн: <%= fmtDate(sub.submittedAt) %>
       <% if (sub.late) { %> <span class="badge badge-red">Хоцорсон</span><% } %>
       <% if (sub.attemptCount > 1) { %> · <%= sub.attemptCount %> дахь илгээлт<% } %></p>

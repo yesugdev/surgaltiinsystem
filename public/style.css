@@ -1680,3 +1680,88 @@ form.inline { display: inline; }
 @keyframes fa-flicker { 0% { transform: scale(0.85, 0.8) skewX(-4deg); } 50% { transform: scale(1.05, 1.1); } 100% { transform: scale(0.95, 1.2) skewX(5deg); } }
 @keyframes fa-fall { 0% { opacity: 0; transform: translate(0, -6px) rotate(0); } 15% { opacity: 1; } 85% { opacity: 0.9; } 100% { opacity: 0; transform: translate(-10px, 30px) rotate(200deg); } }
 @media (prefers-reduced-motion: reduce) { .frame-art *, .frame-art { animation: none !important; } .frame-art .fa-fall { display: none; } }
+
+/* ---------- 📷 Өөрийн зураг (аватар) ---------- */
+.av-img.av-photo { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.avatar-photo { background: #fff !important; }
+@media (prefers-reduced-motion: reduce) {
+  .av-img.av-photo { display: block; }
+  .av-img.av-photo + .av-face { display: none; }
+}
+.cosmetic-face .av-img.av-photo { width: 100%; height: 100%; }
+/* Том аватар (нийтийн профайл) */
+.avatar-2xl { width: 116px; height: 116px; font-size: 2.6rem; box-shadow: 0 0 0 5px #fff, 0 10px 26px rgba(17, 24, 39, 0.22); }
+.avatar-2xl.avatar-emoji { font-size: 3.8rem; }
+.av-frame-2xl { padding: 10px; }
+.av-frame-2xl > .avatar-2xl { box-shadow: none; }
+.name-link { color: inherit; }
+.name-link:hover { color: var(--primary); text-decoration: underline; }
+
+/* Профайл: зураг оруулах */
+.pf-hero-actions { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.pf-photo-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.pf-photo-head h2 { margin: 0; }
+.pf-photo-form { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; }
+.pf-photo-stage { position: relative; width: 180px; height: 180px; border-radius: 50%; overflow: hidden; flex-shrink: 0; background: repeating-conic-gradient(#eef0f4 0 25%, #fff 0 50%) 0 0 / 16px 16px; box-shadow: 0 0 0 4px var(--primary-soft), 0 8px 20px rgba(17, 24, 39, 0.15); touch-action: none; }
+.pf-photo-stage.is-over { box-shadow: 0 0 0 4px var(--primary), 0 8px 20px rgba(47, 91, 234, 0.3); }
+.pf-photo-stage canvas { width: 100%; height: 100%; display: block; cursor: grab; }
+.pf-photo-stage canvas:active { cursor: grabbing; }
+.pf-photo-empty { position: absolute; inset: 0; display: grid; place-items: center; background: #f6f7fa; font-size: 3rem; }
+.pf-photo-empty[hidden] { display: none; }
+.pf-photo-empty img { width: 100%; height: 100%; object-fit: cover; }
+.pf-photo-controls { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; min-width: 220px; flex: 1; }
+.pf-photo-controls .btn input[type=file] { display: none; }
+.pf-photo-zoom { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; }
+.pf-photo-zoom[hidden] { display: none; }
+.pf-photo-zoom input { width: 180px; }
+.pf-photo-controls p { margin: 0; }
+.pf-photo-del { margin-top: 10px; }
+.pf-photo-promo { display: block; margin-bottom: 16px; padding: 12px 16px; border-radius: 12px; border: 1px dashed #c7d2fe; background: linear-gradient(90deg, #eef2ff, #fdf4ff); color: var(--text); }
+.pf-photo-promo:hover { text-decoration: none; border-color: var(--primary); }
+
+/* Дэлгүүр: өөрийн зураг */
+.shop-photo { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; background: radial-gradient(circle at 92% 10%, rgba(250, 204, 21, 0.25), transparent 40%), linear-gradient(120deg, #fff 45%, #fdf4ff); border-color: #f5d0fe; }
+.shop-photo h2 { margin: 0 0 4px; }
+.shop-photo p { margin: 0 0 4px; }
+.shop-photo-body { flex: 1; min-width: 240px; }
+.shop-photo-art { position: relative; width: 96px; height: 96px; display: grid; place-items: center; }
+.shop-photo-cam { position: absolute; right: -6px; bottom: -4px; z-index: 3; font-size: 2rem; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.25)); animation: bounce-icon 2.4s ease-in-out infinite; }
+.shop-photo-buy { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.shop-photo.is-owned { background: linear-gradient(120deg, #fff 45%, var(--green-soft)); border-color: #bfe3cf; }
+
+/* ---------- 👤 Нийтийн профайл ---------- */
+.pp2-preview { margin: 4px 0 12px; padding: 10px 14px; border-radius: 10px; background: var(--amber-soft); color: var(--amber); display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.pp2-preview a { margin-left: auto; font-weight: 600; }
+.pp2-hero { position: relative; margin: 6px 0 22px; border-radius: 22px; overflow: hidden; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 10px 30px rgba(17, 24, 39, 0.08); }
+.pp2-banner { position: relative; height: 150px; overflow: hidden; background: linear-gradient(135deg, var(--tier, #2f5bea), color-mix(in srgb, var(--tier, #2f5bea) 45%, #7a3fe0) 60%, color-mix(in srgb, var(--tier, #2f5bea) 30%, #c8203f)); }
+.pp2-bg-ocean .pp2-banner { background: linear-gradient(135deg, #1e88e5, #00bcd4); }
+.pp2-bg-forest .pp2-banner { background: linear-gradient(135deg, #2e7d32, #8bc34a); }
+.pp2-bg-sunset .pp2-banner { background: linear-gradient(135deg, #ff7043, #ffca28); }
+.pp2-bg-grape .pp2-banner { background: linear-gradient(135deg, #6a1b9a, #ab47bc); }
+.pp2-bg-rose .pp2-banner { background: linear-gradient(135deg, #d81b60, #ff80ab); }
+.pp2-bg-gold .pp2-banner { background: linear-gradient(135deg, #b8860b, #ffd700, #b8860b); }
+.pp2-bg-rainbow .pp2-banner { background: linear-gradient(90deg, #ff5252, #ffb300, #66bb6a, #42a5f5, #7e57c2); background-size: 300% 100%; animation: rainbow-move 12s linear infinite; }
+.pp2-bg-galaxy .pp2-banner { background: radial-gradient(circle at 20% 30%, #fff 0 1px, transparent 2px), radial-gradient(circle at 60% 70%, #fff 0 1px, transparent 2px), radial-gradient(circle at 85% 25%, #fff 0 1.5px, transparent 2.5px), linear-gradient(135deg, #0d0b2b, #3b1d72, #0b3d91); }
+.pp2-orb { position: absolute; border-radius: 50%; background: rgba(255, 255, 255, 0.16); animation: pp2-float 9s ease-in-out infinite; }
+.pp2-orb-1 { width: 180px; height: 180px; right: 6%; top: -70px; }
+.pp2-orb-2 { width: 90px; height: 90px; right: 28%; top: 60px; animation-delay: -3s; }
+.pp2-orb-3 { width: 120px; height: 120px; left: 38%; top: -50px; animation-delay: -6s; background: rgba(255, 255, 255, 0.1); }
+@keyframes pp2-float { 50% { transform: translateY(14px) scale(1.06); } }
+.pp2-body { display: flex; align-items: flex-end; gap: 22px; padding: 0 28px 22px; flex-wrap: wrap; }
+.pp2-avatar { margin-top: -66px; position: relative; z-index: 2; }
+.pp2-id { flex: 1; min-width: 240px; padding-top: 12px; }
+.pp2-id h1 { margin: 0 0 6px; font-size: 1.9rem; line-height: 1.15; }
+.pp2-tags { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.pp2-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.pp2-stats { display: flex; gap: 8px; flex-wrap: wrap; }
+.pp2-stats > div { display: flex; flex-direction: column; align-items: center; min-width: 82px; padding: 10px 12px; border-radius: 14px; background: #f6f7fa; border: 1px solid var(--border); }
+.pp2-stats strong { font-size: 1.3rem; line-height: 1.2; }
+.pp2-stats span { font-size: 0.75rem; color: var(--muted); white-space: nowrap; }
+.pp2-history { margin-top: 16px; }
+@media (max-width: 720px) {
+  .pp2-banner { height: 110px; }
+  .pp2-body { padding: 0 16px 18px; align-items: flex-start; }
+  .pp2-avatar { margin-top: -58px; }
+  .pp2-stats > div { min-width: 70px; flex: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .pp2-orb, .pp2-bg-rainbow .pp2-banner, .shop-photo-cam { animation: none; } }
