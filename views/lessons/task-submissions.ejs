@@ -39,7 +39,7 @@
     <% rows.forEach(function (r) { const s = r.sub; %>
       <tr>
         <td><%= r.student.className %></td>
-        <td><%= r.student.fullName %> <span class="muted small"><%= r.student.username %></span></td>
+        <td><a href="/profile/<%= r.student._id %>"><%= r.student.fullName %></a> <span class="muted small"><%= r.student.username %></span></td>
         <td>
           <span class="badge <%= { none: '', pending: 'badge-amber', graded: 'badge-green' }[r.status] %>"><%= STATUS_LABELS[r.status] %></span>
           <% if (s && s.late) { %><span class="badge badge-red">Хоцорсон</span><% } %>

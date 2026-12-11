@@ -30,8 +30,12 @@ const AVATARS = [
   { key: 'dragon', icon: '🐉', level: 8, anim: 'breathe' },
   { key: 'volcano', icon: '🌋', level: 8, anim: 'flicker' },
   { key: 'planet', icon: '🪐', level: 8, anim: 'float' },
+  // 📷 Өөрийн зураг: худалдаж авбал профайлаас зургаа хүссэнээрээ оруулж, сольж болно (src/routes/profile.js)
+  { key: 'photo', icon: '📷', price: 500, anim: 'none', photo: true, name: 'Өөрийн зураг' },
 ];
 const avatarImg = (key) => `/img/avatars/${key}.webp`;
+/** Сурагчийн оруулсан зургийн хаяг (v = хувилбар — кэш шинэчлэгдэнэ) */
+const photoUrl = (user) => (user && user.codingPhoto ? `/profile/photo/${user._id}?v=${user.codingPhoto}` : null);
 
 // Аватарын дэвсгэр, нэрийн өнгө. 'tier' = зэрэглэлийн өөрийн өнгө (анхдагч)
 const COLORS = [
@@ -103,11 +107,13 @@ function cosmeticsFor(user) {
   const c = findColor(user.codingColor);
   const f = findFrame(user.codingFrame);
   const t = findTitle(user.codingTitle);
-  const okA = owns(user, 'avatar', a);
+  // Өөрийн зураг сонгосон ч хараахан оруулаагүй бол нэрийн үсэг
+  const okA = owns(user, 'avatar', a) && (!a.photo || !!user.codingPhoto);
   return {
     avatar: okA ? a.icon : null,
-    img: okA ? avatarImg(a.key) : null,
+    img: okA ? (a.photo ? photoUrl(user) : avatarImg(a.key)) : null,
     anim: okA ? a.anim : null,
+    photo: okA && !!a.photo,
     color: owns(user, 'color', c) && c.key !== 'tier' ? c.key : null,
     frame: owns(user, 'frame', f) ? f.key : null,
     title: owns(user, 'title', t) ? t : null,
@@ -123,6 +129,6 @@ function ownedUpToLevel(level) {
 }
 
 module.exports = {
-  AVATARS, COLORS, FRAMES, TITLES, KINDS, avatarImg, tierName, findAvatar, findColor, findFrame, findTitle,
+  AVATARS, COLORS, FRAMES, TITLES, KINDS, avatarImg, photoUrl, tierName, findAvatar, findColor, findFrame, findTitle,
   PRICES, priceOf, itemKey, owns, inSeason, cosmeticsFor, ownedUpToLevel,
 };

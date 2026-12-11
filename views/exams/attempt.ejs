@@ -2,7 +2,7 @@
 <div class="page-head">
   <div>
     <a href="/exams/<%= exam._id %>/results" class="back">← Үр дүн</a>
-    <h1><%= student ? student.fullName : 'Устгагдсан сурагч' %></h1>
+    <h1><% if (student) { %><a class="name-link" href="/profile/<%= student._id %>"><%= student.fullName %></a><% } else { %>Устгагдсан сурагч<% } %></h1>
     <p class="muted"><%= cls ? cls.name + ' · ' : '' %><%= exam.title %></p>
     <p class="muted small">Эхэлсэн: <%= fmtDate(attempt.startedAt) %> · <%= attempt.submittedAt ? 'Илгээсэн: ' + fmtDate(attempt.submittedAt) : 'Дуусах: ' + fmtDate(attempt.deadlineAt) %></p>
   </div>

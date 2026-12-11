@@ -3,11 +3,11 @@
 <section class="pf-section pf-ach">
   <div class="pf-ach-head">
     <h2>🏅 Амжилт</h2>
-    <div class="pf-coins" title="Нэгдсэн хэтэвч">
+    <% if (!locals.publicView) { %><div class="pf-coins" title="Нэгдсэн хэтэвч">
       <strong>🪙 <%= w.balance %></strong>
       <span class="muted small">💻 <%= w.sources.coding %> · ⌨️ <%= w.sources.typing %> · 🎁 <%= w.sources.teacher %> · 🛒 −<%= w.spent %></span>
       <% if (own) { %><a class="small" href="/typing/coins">түүх →</a><% } %>
-    </div>
+    </div><% } %>
   </div>
 
   <div class="pf-ach-grid">
@@ -15,7 +15,7 @@
       <section class="card pf-ach-card tier-<%= c.tier.key %>">
         <div class="pf-ach-title">
           <h3>💻 Өрсөлдөөнт Coding</h3>
-          <% if (own && c.isPlayer) { %><a class="small" href="/coding/u/<%= student._id %>">Coding профайл →</a><% } %>
+          <% if (own && c.isPlayer) { %><a class="small" href="/coding/profile">🎨 Чимэглэл засах →</a><% } %>
         </div>
         <div class="pf-tier">
           <span class="pf-tier-icon"><%= c.tier.icon %></span>
@@ -42,7 +42,7 @@
           <% if (col.titles.length) { %><div class="pf-col-row pf-col-badges"><% col.titles.forEach(function (x) { %><span class="pf-col-badge" title="Badge: <%= x.name %>"><%- include('../coding/_badge', { b: x, size: 64 }) %><small><%= x.name %></small></span><% }) %></div><% } %>
           <div class="pf-col-row">
             <% col.frames.forEach(function (x) { %><span class="lb-item lb-frame frame-chip-<%= x.key %>" title="Хүрээ: <%= x.name %>"><%= x.icon %></span><% }) %>
-            <% col.avatars.forEach(function (x) { %><span class="pf-col-avatar" title="Аватар"><img src="<%= ach.avatarImg(x.key) %>" alt="" loading="lazy" decoding="async" onerror="this.remove()"><span><%= x.icon %></span></span><% }) %>
+            <% col.avatars.forEach(function (x) { %><span class="pf-col-avatar" title="<%= x.photo ? 'Өөрийн зураг' : 'Аватар' %>"><% if (!x.photo) { %><img src="<%= ach.avatarImg(x.key) %>" alt="" loading="lazy" decoding="async" onerror="this.remove()"><% } %><span><%= x.icon %></span></span><% }) %>
             <% col.colors.forEach(function (x) { %><span class="lb-swatch av-color-<%= x.key %>" title="Өнгө: <%= x.name %>"></span><% }) %>
           </div>
         <% } %>

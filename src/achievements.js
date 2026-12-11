@@ -1,13 +1,13 @@
 // 🏅 Профайлын «Амжилт» хэсэг: Өрсөлдөөнт Coding (чимэглэл, rank, оноо, зоос) + ⌨️ шивэлт (хурд, шат, rank)
 const mongoose = require('mongoose');
-const { User, Class, CodeSubmission, ContestResult, TypingResult } = require('./models');
+const { User, Class, CodeSubmission, Contest, ContestResult, TypingResult } = require('./models');
 const { tierFor } = require('./coding-ranks');
 const { KINDS, priceOf, owns, cosmeticsFor, avatarImg } = require('./coding-cosmetics');
 const { wallet } = require('./contests');
 const T = require('./typing');
 
 // Профайлд хэрэгтэй хэрэглэгчийн талбарууд (багш өөр сурагчийн профайл нээхэд)
-const ACHIEVEMENT_FIELDS = 'codingAvatar codingColor codingFrame codingTitle codingOwned coinsSpent ratingPoints placementDone';
+const ACHIEVEMENT_FIELDS = 'codingAvatar codingPhoto codingColor codingFrame codingTitle codingOwned coinsSpent ratingPoints placementDone';
 
 /** Дэлгүүрээс (зоосоор) авсан чимэглэлүүд — үнэгүйг тооцохгүй */
 function collectionOf(s) {
@@ -79,8 +79,11 @@ async function buildAchievements(student) {
   let coding = null;
   const [solvedIds, results] = await Promise.all([
     CodeSubmission.distinct('problem', { user: uid, isStaff: false, status: 'done', score: 100 }),
-    ContestResult.find({ user: uid }).select('place').lean(),
+    ContestResult.find({ user: uid }).sort({ createdAt: -1 }).lean(),
   ]);
+  const contestDocs = await Contest.find({ _id: { $in: results.map((r) => r.contest) } }).select('title kind').lean();
+  const cmap = new Map(contestDocs.map((c) => [String(c._id), c]));
+  const history = results.map((r) => ({ ...r, contest: cmap.get(String(r.contest)) || null })).filter((r) => r.contest).slice(0, 10);
   const collection = collectionOf(student);
   if (isPlayer || solvedIds.length || results.length || collection.count) {
     coding = {
@@ -93,6 +96,7 @@ async function buildAchievements(student) {
       contests: results.length,
       bestPlace: results.reduce((b, r) => (r.place && (!b || r.place < b) ? r.place : b), null),
       collection,
+      history,
     };
   }
 

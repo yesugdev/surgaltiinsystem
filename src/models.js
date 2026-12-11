@@ -48,6 +48,7 @@ const userSchema = new Schema(
     codingColor: { type: String, default: '' },
     codingFrame: { type: String, default: '' }, // 🖼 дэлгүүрийн хүрээ
     codingTitle: { type: String, default: '' }, // 🏷 badge
+    codingPhoto: { type: String, default: '' }, // 📷 өөрийн зургийн хувилбар ('' = оруулаагүй); зураг нь ProfilePhoto-д
     codingTierSeen: { type: String, default: 'newbie' },
     // 🛒 Дэлгүүрээс авсан зүйлс ('a:<avatar>' / 'c:<color>') ба зарцуулсан зоос (зоос = бодсон бодлогын оноо − зарцуулсан)
     codingOwned: { type: [String], default: [] },
@@ -417,7 +418,19 @@ const coinGrantSchema = new Schema(
 coinGrantSchema.index({ user: 1, key: 1 }, { unique: true, partialFilterExpression: { key: { $type: 'string' } } });
 coinGrantSchema.index({ user: 1, createdAt: -1 });
 
+// ---------- 📷 Сурагчийн өөрийн зураг (дэлгүүрээс «Өөрийн зураг» авсан бол) ----------
+// Хөтөч дээр 320×320 болгож багасгаад илгээнэ — жижиг тул шууд баримтад хадгална.
+const profilePhotoSchema = new Schema(
+  {
+    user: { type: Types.ObjectId, ref: 'User', required: true, unique: true },
+    data: { type: Buffer, required: true },
+    contentType: { type: String, required: true, enum: ['image/jpeg', 'image/png', 'image/webp'] },
+  },
+  { timestamps: true }
+);
+
 module.exports = {
+  ProfilePhoto: mongoose.model('ProfilePhoto', profilePhotoSchema),
   TypingResult: mongoose.model('TypingResult', typingResultSchema),
   CoinGrant: mongoose.model('CoinGrant', coinGrantSchema),
   CpTopic: mongoose.model('CpTopic', cpTopicSchema),

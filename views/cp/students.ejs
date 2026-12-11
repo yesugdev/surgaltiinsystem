@@ -26,7 +26,7 @@
       <tbody>
       <% students.forEach(function (s) { const has = s.cpSelected || s.cpRankUnlocked; %>
         <tr>
-          <td><strong><%= s.fullName %></strong><div class="muted small"><%= s.username %></div></td>
+          <td><a href="/profile/<%= s._id %>"><strong><%= s.fullName %></strong></a><div class="muted small"><%= s.username %></div></td>
           <td><%= s.className %></td>
           <td>
             <% if (s.cpSelected) { %><span class="badge badge-blue">✓ Сонгосон</span><% } %>

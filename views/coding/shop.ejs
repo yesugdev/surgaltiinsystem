@@ -13,7 +13,7 @@
     <strong>🪙 <%= wallet.balance %></strong>
     <span class="small muted">нийт олсон <%= wallet.earned %> · зарцуулсан <%= wallet.spent %></span>
     <% if (wallet.sources) { %><span class="small muted" title="Зоосны эх үүсвэр">💻 бодлого <%= wallet.sources.coding %> · ⌨️ шивэлт <%= wallet.sources.typing %> · 🎁 багш <%= wallet.sources.teacher %> · <a href="/typing/coins">түүх</a></span><% } %>
-    <a class="btn btn-sm" href="/coding/profile">🎨 Миний профайл</a> <a class="btn btn-sm" href="/coding/u/<%= me._id %>">👤 Бусдад харагдах</a>
+    <a class="btn btn-sm" href="/coding/profile">🎨 Миний профайл</a> <a class="btn btn-sm" href="/profile/<%= me._id %>?view=public">👤 Бусдад харагдах</a>
   </div>
 </section>
 
@@ -44,6 +44,33 @@
   </div>
 <% } %>
 
+<% const photo = avatars.find(function (a) { return a.photo; }); %>
+<% if (photo) { const canBuy = wallet.balance >= photo.price; %>
+  <section class="card shop-photo <%= photo.owned ? 'is-owned' : '' %>" id="photo">
+    <div class="shop-photo-art" aria-hidden="true">
+      <span class="shop-photo-cam">📷</span>
+      <span class="shop-photo-frame"><%- include('_avatar', { look: { frame: 'gold' }, initials: '🙂', size: 'lg' }) %></span>
+    </div>
+    <div class="shop-photo-body">
+      <h2>📷 Өөрийн зураг</h2>
+      <p>Аватарын оронд <strong>өөрийнхөө зургийг</strong> тавиарай! Нэг удаа авбал зургаа хүссэн үедээ сольж болно. Хүрээ, нэрийн өнгө, badge-тай хамт харагдана.</p>
+      <p class="muted small">Зохисгүй зураг тавибал багш устгана.</p>
+    </div>
+    <div class="shop-photo-buy">
+      <% if (photo.owned) { %>
+        <span class="badge badge-green">✓ Танд бий</span>
+        <a class="btn btn-primary" href="/profile#photo">📷 Зураг оруулах / солих</a>
+      <% } else { %>
+        <form method="post" action="/coding/shop/buy" data-confirm="<%= photo.price %> 🪙-оор «Өөрийн зураг»-ийг нээх үү?">
+          <input type="hidden" name="kind" value="avatar"><input type="hidden" name="key" value="photo">
+          <button class="btn btn-lg <%= canBuy ? 'btn-primary' : '' %>" <%= canBuy ? '' : 'disabled' %> title="<%= canBuy ? '' : 'Зоос хүрэлцэхгүй' %>">🪙 <%= photo.price %></button>
+        </form>
+        <% if (!canBuy) { %><span class="small muted">Дахиад <%= photo.price - wallet.balance %> 🪙 хэрэгтэй</span><% } %>
+      <% } %>
+    </div>
+  </section>
+<% } %>
+
 <section class="card">
   <h2>🏷 Badge</h2>
   <p class="muted small">Нэрийн хажууд Rank самбар, contest, профайл дээр бүгдэд харагдана. Badge бол чимэглэл — жинхэнэ зэрэглэл (rank) зөвхөн contest-оор ахина.</p>
@@ -56,7 +83,7 @@
 </section>
 <section class="card">
   <h2>🐾 Аватар</h2>
-  <div class="shop-grid"><% avatars.forEach(card) %></div>
+  <div class="shop-grid"><% avatars.filter(function (a) { return !a.photo; }).forEach(card) %></div>
 </section>
 <section class="card">
   <h2>🎨 Өнгө</h2>

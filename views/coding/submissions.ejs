@@ -24,7 +24,7 @@
       <% subs.forEach(function (s) { %>
         <tr>
           <td class="small"><%= fmtDate(s.createdAt) %></td>
-          <td><%= s.u ? s.u.fullName : '—' %><% if (s.isStaff) { %> <span class="badge">багш</span><% } %>
+          <td><% if (s.u && !s.isStaff) { %><a href="/profile/<%= s.u._id %>"><%= s.u.fullName %></a><% } else { %><%= s.u ? s.u.fullName : '—' %><% } %><% if (s.isStaff) { %> <span class="badge">багш</span><% } %>
             <div class="muted small"><%= s.u ? s.u.className || s.u.username : '' %></div></td>
           <td class="small"><%= LANGUAGES[s.language] ? LANGUAGES[s.language].label : s.language %></td>
           <td><%- include('_verdict', { s: s }) %></td>

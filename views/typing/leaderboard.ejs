@@ -50,7 +50,7 @@
               <div class="player">
                 <%- include('../coding/_avatar', { look: r.look, initials: r.initials }) %>
                 <div class="player-body">
-                  <div class="player-name <%= r.look.color ? 'name-' + r.look.color : '' %>"><%= r.student.fullName %><% if (me) { %> <span class="badge badge-blue">та</span><% } %></div>
+                  <div class="player-name <%= r.look.color ? 'name-' + r.look.color : '' %>"><a class="player-link" href="/profile/<%= r.student._id %>"><%= r.student.fullName %></a><% if (me) { %> <span class="badge badge-blue">та</span><% } %></div>
                   <% if (r.student.className) { %><div class="player-meta muted small"><%= r.student.className %></div><% } %>
                 </div>
               </div>

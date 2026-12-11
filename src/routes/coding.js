@@ -2,7 +2,7 @@
 // Бодлого бодож 🪙 зоос цуглуулна (дэлгүүр); 🏅 ranking оноо, зэрэглэл зөвхөн contest-оор (src/routes/contests.js).
 // Удирдах: админ болон мэдээлэл зүйн багш (req.user.codingStaff).
 const express = require('express');
-const { Class, User, Problem, ProblemTest, CodeSubmission, CpTopic, Contest, ContestResult } = require('../models');
+const { Class, User, Problem, ProblemTest, CodeSubmission, CpTopic, Contest } = require('../models');
 const { cpAccess, syncCpUnlock } = require('../cp');
 const { lessonOpenFor } = require('../basics');
 const { requireRole, flash } = require('../middleware/auth');
@@ -177,7 +177,7 @@ async function leaderboard({ classId = null } = {}) {
   if (classId && !enabled.some((id) => String(id) === String(classId))) return [];
   // Coding нээгдсэн ангийн БҮХ сурагч — rank-гүй (contest-д ороогүй) нь ч харагдана
   const filter = { role: 'student', active: { $ne: false }, classIds: classId ? classId : { $in: enabled } };
-  const students = await User.find(filter).select('fullName username classIds codingAvatar codingColor codingFrame codingTitle codingOwned ratingPoints placementDone').lean();
+  const students = await User.find(filter).select('fullName username classIds codingAvatar codingPhoto codingColor codingFrame codingTitle codingOwned ratingPoints placementDone').lean();
   const classes = await Class.find({ _id: { $in: students.flatMap((s) => s.classIds || []) }, codingEnabled: true }).select('name').collation({ locale: 'mn' }).sort({ name: 1 }).lean();
   const classMap = new Map(classes.map((c) => [String(c._id), c.name]));
   const rows = students.map((s) => ({
@@ -243,11 +243,11 @@ async function buildStandings(problems, { classId = null } = {}) {
   let students;
   if (classId) {
     students = enabled.some((id) => String(id) === String(classId))
-      ? await User.find({ role: 'student', classIds: classId, active: { $ne: false } }).select('fullName username classIds codingAvatar codingColor codingFrame codingTitle codingOwned ratingPoints').lean()
+      ? await User.find({ role: 'student', classIds: classId, active: { $ne: false } }).select('fullName username classIds codingAvatar codingPhoto codingColor codingFrame codingTitle codingOwned ratingPoints').lean()
       : [];
   } else {
     const participants = await CodeSubmission.distinct('user', { problem: { $in: ids }, isStaff: false, status: 'done' });
-    students = await User.find({ _id: { $in: participants }, role: 'student', classIds: { $in: enabled }, active: { $ne: false } }).select('fullName username classIds codingAvatar codingColor codingFrame codingTitle codingOwned ratingPoints').lean();
+    students = await User.find({ _id: { $in: participants }, role: 'student', classIds: { $in: enabled }, active: { $ne: false } }).select('fullName username classIds codingAvatar codingPhoto codingColor codingFrame codingTitle codingOwned ratingPoints').lean();
   }
   const [best, classes] = await Promise.all([
     bestScores(ids, { user: { $in: students.map((s) => s._id) } }),
@@ -380,44 +380,18 @@ router.post('/shop/buy', mainOnly, async (req, res) => {
     { _id: u._id, coinsSpent: u.coinsSpent ? u.coinsSpent : { $in: [0, null] }, codingOwned: { $ne: itemKey(kind, x.key) } },
     { $inc: { coinsSpent: price }, $push: { codingOwned: itemKey(kind, x.key) }, $set: { [k.field]: x.key } }
   );
+  if (x.photo && r.modifiedCount) {
+    flash(req, 'success', '🎉 «Өөрийн зураг» нээгдлээ! Одоо профайл дээрээ зургаа оруулаарай.');
+    return res.redirect('/profile#photo');
+  }
   const label = { avatar: x.icon + ' аватар', color: x.name + ' өнгө', frame: x.icon + ' ' + x.name + ' хүрээ', title: x.icon + ' ' + x.name + ' badge' }[kind];
   flash(req, r.modifiedCount ? 'success' : 'error', r.modifiedCount ? `🎉 Худалдаж авлаа! ${label} танд тохируулагдлаа.` : 'Дахин оролдоно уу.');
   res.redirect('/coding/shop');
 });
 
 // ---------------- 👤 Сурагчийн профайл (бусдад харагдана) ----------------
-router.get('/u/:id', mainOnly, async (req, res) => {
-  const enabled = await Class.distinct('_id', { codingEnabled: true });
-  const s = isId(req.params.id)
-    ? await User.findOne({ _id: req.params.id, role: 'student', active: { $ne: false }, classIds: { $in: enabled } })
-      .select('fullName username classIds codingAvatar codingColor codingFrame codingTitle codingOwned ratingPoints placementDone').lean()
-    : null;
-  if (!s) return notFound(res, 'Профайл');
-  const [cls, results, solvedIds, board] = await Promise.all([
-    Class.find({ _id: { $in: s.classIds || [] }, codingEnabled: true }).select('name').collation({ locale: 'mn' }).sort({ name: 1 }).lean(),
-    ContestResult.find({ user: s._id }).sort({ createdAt: -1 }).limit(20).lean(),
-    CodeSubmission.distinct('problem', { user: s._id, isStaff: false, status: 'done', score: 100 }),
-    leaderboard(),
-  ]);
-  const contests = await Contest.find({ _id: { $in: results.map((r) => r.contest) } }).select('title kind').lean();
-  const cmap = new Map(contests.map((c) => [String(c._id), c]));
-  const me = board.find((r) => String(r.student._id) === String(s._id));
-  const showcase = (kind) => KINDS[kind].list.filter((x) => priceOf(x) > 0 && owns(s, kind, x));
-  res.render('coding/public-profile', {
-    title: s.fullName,
-    student: { ...s, initials: initials(s.fullName), className: cls.map((c) => c.name).join(', ') },
-    isMe: String(s._id) === String(req.user._id),
-    look: cosmeticsFor(s),
-    tier: tierFor(s.ratingPoints),
-    rank: me ? me.rank : null,
-    players: board.filter((r) => r.ranked).length,
-    solved: solvedIds.length,
-    history: results.map((r) => ({ ...r, contest: cmap.get(String(r.contest)) || null })).filter((r) => r.contest),
-    best: results.reduce((b, r) => (r.place && (!b || r.place < b) ? r.place : b), null),
-    showcase: { avatar: showcase('avatar'), frame: showcase('frame'), title: showcase('title'), color: showcase('color') },
-    avatarImg,
-  });
-});
+// Нэгдсэн профайл руу (src/routes/profile.js) — хуучин холбоос ажилласаар байна
+router.get('/u/:id', (req, res) => res.redirect(301, '/profile/' + (isId(req.params.id) ? req.params.id : '')));
 
 router.get('/standings', mainOnly, async (req, res) => {
   const classes = await standingsClasses();
