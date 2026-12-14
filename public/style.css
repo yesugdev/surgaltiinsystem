@@ -1594,7 +1594,7 @@ form.inline { display: inline; }
 .ty-award-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .ty-award-top input, .ty-award-one input[type=number] { width: 72px; display: inline-block; }
 .ty-award-one { display: inline-flex !important; gap: 4px; align-items: center; }
-.ty-sources { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.ty-sources { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
 .ty-sources .card { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px; }
 .ty-sources strong { font-size: 1.5rem; }
 .ty-src-icon { font-size: 1.5rem; }
@@ -1765,3 +1765,7 @@ form.inline { display: inline; }
   .pp2-stats > div { min-width: 70px; flex: 1; }
 }
 @media (prefers-reduced-motion: reduce) { .pp2-orb, .pp2-bg-rainbow .pp2-banner, .shop-photo-cam { animation: none; } }
+
+/* 🪙 Дүнгээс авсан зоос (даалгавар, тест, шалгалтын үр дүн) */
+.coin-earned { display: inline-flex; align-items: center; gap: 4px; margin-top: 8px; padding: 4px 14px; border-radius: 999px; background: linear-gradient(90deg, #fff7d6, #ffe8a3); color: #8a5300; font-weight: 700; box-shadow: 0 2px 8px rgba(245, 158, 11, 0.25); animation: pop-in 0.5s ease both; }
+@media (prefers-reduced-motion: reduce) { .coin-earned { animation: none; } }

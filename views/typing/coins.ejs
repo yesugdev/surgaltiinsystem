@@ -3,7 +3,7 @@
 <section class="ty-hero">
   <div>
     <h1>🪙 Миний зоос</h1>
-    <p>Нэг хэтэвч: бодлого бодож, шивэлтийн тест өгч, багшаас шагнал авч зоос цуглуулна.</p>
+    <p>Нэг хэтэвч: даалгавар, тест, шалгалтаас дүн авч, бодлого бодож, шивэлтийн тест өгч, багшаас шагнал авч зоос цуглуулна.</p>
   </div>
   <div class="ty-hero-side">
     <span class="ty-wallet"><strong>🪙 <%= wallet.balance %></strong><span>үлдэгдэл</span></span>
@@ -11,13 +11,37 @@
   </div>
 </section>
 <div class="ty-sources">
+  <div class="card"><span class="ty-src-icon">📚</span><strong><%= wallet.sources.lessons %></strong><span class="muted small">хичээл, шалгалтаас</span></div>
   <div class="card"><span class="ty-src-icon">💻</span><strong><%= wallet.sources.coding %></strong><span class="muted small">бодлогоос</span></div>
   <div class="card"><span class="ty-src-icon">⌨️</span><strong><%= wallet.sources.typing %></strong><span class="muted small">шивэлтээс</span></div>
   <div class="card"><span class="ty-src-icon">🎁</span><strong><%= wallet.sources.teacher %></strong><span class="muted small">багшийн шагнал</span></div>
   <div class="card"><span class="ty-src-icon">🛒</span><strong>−<%= wallet.spent %></strong><span class="muted small">зарцуулсан</span></div>
 </div>
+<% const B = LESSON_COIN_RULES.bands; %>
 <section class="card">
-  <h2>Түүх</h2>
+  <h2>📚 Хичээл, шалгалтаас</h2>
+  <p class="muted small">Дүн авсан даалгавар, тест бүрээс: 100% → <%= B[0][1] %> 🪙 · 80%+ → <%= B[1][1] %> · 50%+ → <%= B[2][1] %> · оролдсонд <%= B[3][1] %>. Шалгалт <strong><%= LESSON_COIN_RULES.examMultiplier %> дахин</strong>, хоцорч илгээсэн даалгавар хагас. Багш дүнгээ засвал зоос ч дагаж өөрчлөгдөнө.</p>
+  <% if (!lessonHistory.length) { %>
+    <p class="muted">Дүн авсан даалгавар, шалгалт хараахан алга. <a href="/learn">📚 Хичээл рүү</a></p>
+  <% } else { %>
+    <table class="table">
+      <thead><tr><th>Огноо</th><th>Даалгавар / шалгалт</th><th class="num">Дүн</th><th class="num">Зоос</th></tr></thead>
+      <tbody>
+        <% lessonHistory.forEach(function (h) { %>
+          <tr>
+            <td class="muted small"><%= fmtDate(h.date) %></td>
+            <td><%= h.icon %> <% if (h.url) { %><a href="<%= h.url %>"><%= h.title %></a><% } else { %><%= h.title %><% } %> <span class="muted small"><%= h.sub %></span><% if (h.late) { %> <span class="badge badge-amber">хоцорсон</span><% } %></td>
+            <td class="num"><%= fmtScore(h.score) %> / <%= fmtScore(h.maxScore) %></td>
+            <td class="num"><strong class="ty-pos"><%= h.coins ? '+' + h.coins : '0' %></strong></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  <% } %>
+</section>
+
+<section class="card">
+  <h2>⌨️ Шивэлт, 🎁 шагнал</h2>
   <% if (!history.length) { %>
     <p class="muted">Шивэлтийн тест өгч эхний зоосоо аваарай! <a href="/typing">⌨️ Тест өгөх</a></p>
   <% } else { %>

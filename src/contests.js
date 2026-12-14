@@ -142,13 +142,13 @@ async function grantCoins(userId) {
   return { typing: by.typing || 0, teacher: by.teacher || 0 };
 }
 
-/** Нэгдсэн хэтэвч: бодлого + шивэлт + багшийн шагнал − дэлгүүрт зарцуулсан */
+/** Нэгдсэн хэтэвч: бодлого + хичээлийн дүн + шивэлт + багшийн шагнал − дэлгүүрт зарцуулсан */
 async function wallet(user) {
   const uid = new mongoose.Types.ObjectId(String(user._id));
-  const [coding, grants] = await Promise.all([coinsEarned(uid), grantCoins(uid)]);
-  const earned = Math.max(0, coding + grants.typing + grants.teacher);
+  const [coding, grants, lessons] = await Promise.all([coinsEarned(uid), grantCoins(uid), require('./lesson-coins').lessonCoins(uid)]);
+  const earned = Math.max(0, coding + lessons + grants.typing + grants.teacher);
   const spent = user.coinsSpent || 0;
-  return { earned, spent, balance: Math.max(0, earned - spent), sources: { coding, ...grants } };
+  return { earned, spent, balance: Math.max(0, earned - spent), sources: { coding, lessons, ...grants } };
 }
 
 // ---------------- Хуучин системээс шилжүүлэх (нэг удаа) ----------------

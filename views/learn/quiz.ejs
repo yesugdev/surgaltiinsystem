@@ -45,6 +45,7 @@
       <% } else { %>
         <div class="big-score"><%= fmtScore(sub.score) %><small> / <%= fmtScore(sub.maxScore) %></small></div>
         <div class="muted"><%= sub.maxScore ? fmtScore(sub.score / sub.maxScore * 100) + '%' : '' %></div>
+        <% if (lessonCoinsFor(sub.score, sub.maxScore, 'task', sub.late)) { %><div class="coin-earned" title="Дүнгээс авсан зоос">🪙 +<%= lessonCoinsFor(sub.score, sub.maxScore, 'task', sub.late) %> зоос</div><% } %>
       <% } %>
       <p class="muted small">Илгээсэн: <%= fmtDate(sub.submittedAt) %><%= sub.attemptCount > 1 ? ' · ' + sub.attemptCount + ' дахь оролдлого' : '' %></p>
       <% if (sub.feedback) { %><div class="feedback"><strong>Багшийн сэтгэгдэл:</strong> <span class="prewrap"><%= sub.feedback %></span></div><% } %>

@@ -7,6 +7,7 @@ const { isId, clean, fmtDate } = require('../helpers');
 const { wallet } = require('../contests');
 const { cosmeticsFor } = require('../coding-cosmetics');
 const T = require('../typing');
+const { lessonCoinHistory, LESSON_COIN_RULES } = require('../lesson-coins');
 
 const router = express.Router();
 router.use(requireRole());
@@ -121,11 +122,12 @@ router.get('/leaderboard', async (req, res) => {
 // ---------------- 🪙 Миний зоос ----------------
 router.get('/coins', async (req, res) => {
   if (req.user.role !== 'student') return res.redirect('/typing');
-  const [w, history] = await Promise.all([
+  const [w, history, lessonHistory] = await Promise.all([
     wallet(req.user),
     CoinGrant.find({ user: req.user._id }).sort({ createdAt: -1 }).limit(100).populate('by', 'fullName').lean(),
+    lessonCoinHistory(req.user._id, 50),
   ]);
-  res.render('typing/coins', { title: '🪙 Миний зоос', wallet: w, history, canShop: !!req.user.codingPlayer, fmtDate });
+  res.render('typing/coins', { title: '🪙 Миний зоос', wallet: w, history, lessonHistory, LESSON_COIN_RULES, canShop: !!req.user.codingPlayer, fmtDate });
 });
 
 // ---------------- 🎁 Багш: зоосоор шагнах ----------------
