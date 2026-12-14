@@ -1819,3 +1819,6 @@ form.inline { display: inline; }
 .gs-exam-opt span { display: flex; flex-direction: column; gap: 2px; }
 .gs-exam-opt.is-on, .gs-exam-opt:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); }
 .gradebook .gs-exam-col { background: #faf5ff; }
+.gs-weight { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 12px; }
+.gs-weight label { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.gs-weight input { width: 72px; text-align: right; }

@@ -693,8 +693,14 @@ async function buildGradebook(lesson) {
     ...exams.map((e) => ({ _id: e._id, title: e.title, type: 'exam', total: e.questions.reduce((s, q) => s + q.points, 0) })),
   ];
   const maxTotal = tasks.reduce((s, t) => s + t.total, 0);
+  const taskMax = tasks.filter((t) => t.type !== 'exam').reduce((s, t) => s + t.total, 0);
+  const examMax = maxTotal - taskMax;
+  // Жин: даалгавар ба шалгалт хоёулаа байвал шалгалт = examWeight%, даалгавар = үлдсэн; нэг нь л байвал тэр нь 100%
+  const ew = Number.isFinite(lesson.examWeight) ? lesson.examWeight : 30;
+  const weights = taskMax && examMax ? { task: 100 - ew, exam: ew } : { task: taskMax ? 100 : 0, exam: examMax ? 100 : 0 };
   const rows = students.map((st) => {
-    let sum = 0;
+    let taskSum = 0;
+    let examSum = 0;
     let done = 0;
     let pending = 0;
     const cells = tasks.map((t) => {
@@ -702,16 +708,23 @@ async function buildGradebook(lesson) {
       const status = submissionStatus(t, sub);
       if (sub?.submittedAt) done++;
       if (status === 'pending') pending++;
-      if (sub?.score != null) sum += sub.score;
+      if (sub?.score != null) {
+        if (t.type === 'exam') examSum += sub.score;
+        else taskSum += sub.score;
+      }
       return { task: t, sub, status };
     });
+    const taskPct = taskMax ? Math.min(100, (taskSum / taskMax) * 100) : null;
+    const examPct = examMax ? Math.min(100, (examSum / examMax) * 100) : null;
+    // Жигнэсэн суурь оноо (100 онооны системээр)
+    const base = maxTotal ? ((taskPct || 0) * weights.task + (examPct || 0) * weights.exam) / 100 : null;
     const b = bonusMap.get(String(st._id));
     const bonus = b ? b.points : 0;
-    const final = Math.max(0, sum + bonus);
-    const pct = maxTotal ? Math.min(100, (final / maxTotal) * 100) : null;
-    return { student: st, cells, sum, done, pending, bonus, bonusNote: b?.note || '', final, pct, grade: letterFor(pct) };
+    // Нэмэлт оноо 100 онооны системээр нэмэгдэнэ; 0–100 хооронд
+    const pct = base == null ? null : Math.max(0, Math.min(100, base + bonus));
+    return { student: st, cells, taskSum, examSum, sum: taskSum + examSum, taskPct, examPct, base, done, pending, bonus, bonusNote: b?.note || '', pct, grade: letterFor(pct) };
   });
-  return { tasks, rows, maxTotal, stats: gradeStats(tasks, rows) };
+  return { tasks, rows, maxTotal, taskMax, examMax, weights, examWeight: ew, stats: gradeStats(tasks, rows) };
 }
 
 /** Дүнд тооцож болох шалгалтууд: хичээлийн ангитай давхцсан, ижил төрлийн (эсвэл төрөлгүй), багшийн харах эрхтэй */
@@ -741,7 +754,6 @@ function gradeStats(tasks, rows) {
   return {
     count: rows.length,
     avgPct: avg(withPct.map((r) => r.pct)),
-    avgFinal: avg(rows.map((r) => r.final)),
     passed: withPct.filter((r) => r.pct >= PASS_MIN).length,
     maxPct: withPct.length ? Math.max(...withPct.map((r) => r.pct)) : null,
     minPct: withPct.length ? Math.min(...withPct.map((r) => r.pct)) : null,
@@ -761,9 +773,11 @@ router.get('/:id/grades', loadLesson, async (req, res) => {
 router.post('/:id/grades/exams', loadLesson, async (req, res) => {
   const allowed = new Set((await candidateExams(req.user, req.lesson)).map((e) => String(e._id)));
   const picked = [...new Set(toArray(req.body.exam).map(String))].filter((id) => isId(id) && allowed.has(id));
+  const w = Math.round(Number(String(req.body.examWeight ?? '').replace(',', '.')));
   req.lesson.gradeExams = picked;
+  if (Number.isFinite(w) && w >= 0 && w <= 100) req.lesson.examWeight = w;
   await req.lesson.save();
-  flash(req, 'success', picked.length ? `Дүнд ${picked.length} шалгалт тооцогдоно.` : 'Дүнд шалгалт тооцохгүй.');
+  flash(req, 'success', picked.length ? `Дүнд ${picked.length} шалгалт ${req.lesson.examWeight}%-ийн жингээр тооцогдоно.` : 'Дүнд шалгалт тооцохгүй.');
   res.redirect(base(req.lesson) + '/grades');
 });
 
@@ -771,8 +785,7 @@ router.post('/:id/grades/exams', loadLesson, async (req, res) => {
 router.post('/:id/grades/bonus', loadLesson, async (req, res) => {
   const lesson = req.lesson;
   const students = await lessonStudents(lesson, (await Submission.find({ lesson: lesson._id }).distinct('student')));
-  const { maxTotal } = await buildGradebook(lesson);
-  const limit = Math.max(100, maxTotal);
+  const limit = 100; // нэмэлт оноо 100 онооны системээр
   let changed = 0;
   let bad = 0;
   const ops = [];
@@ -800,23 +813,23 @@ router.post('/:id/grades/bonus', loadLesson, async (req, res) => {
 });
 
 router.get('/:id/grades.csv', loadLesson, async (req, res) => {
-  const { tasks, rows, maxTotal } = await buildGradebook(req.lesson);
+  const { tasks, rows, weights } = await buildGradebook(req.lesson);
   const esc = (v) => {
     const s = String(v ?? '');
     return /[",\n;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   };
-  const lines = [['Анги', 'Сурагч', 'Нэвтрэх нэр', ...tasks.map((t) => `${t.type === 'exam' ? 'Шалгалт: ' : ''}${t.title} (${fmtScore(t.total)})`), `Нийлбэр (${fmtScore(maxTotal)})`, 'Нэмэлт оноо', 'Тайлбар', 'Эцсийн оноо', 'Хувь', 'Дүн']];
+  const lines = [['Анги', 'Сурагч', 'Нэвтрэх нэр', ...tasks.map((t) => `${t.type === 'exam' ? 'Шалгалт: ' : ''}${t.title} (${fmtScore(t.total)})`), `Даалгавар % (жин ${weights.task}%)`, `Шалгалт % (жин ${weights.exam}%)`, 'Нэмэлт оноо', 'Тайлбар', 'Эцсийн оноо (100)', 'Дүн']];
   for (const r of rows) {
     lines.push([
       r.student.className,
       r.student.fullName,
       r.student.username,
       ...r.cells.map((c) => (c.sub?.score != null ? fmtScore(c.sub.score) : c.status === 'pending' ? 'шалгаагүй' : '')),
-      fmtScore(r.sum),
+      r.taskPct == null ? '' : fmtScore(Math.round(r.taskPct * 10) / 10),
+      r.examPct == null ? '' : fmtScore(Math.round(r.examPct * 10) / 10),
       r.bonus ? fmtScore(r.bonus) : '',
       r.bonusNote,
-      fmtScore(r.final),
-      r.pct == null ? '' : fmtScore(r.pct),
+      r.pct == null ? '' : fmtScore(Math.round(r.pct * 10) / 10),
       r.grade ? r.grade.key : '',
     ]);
   }

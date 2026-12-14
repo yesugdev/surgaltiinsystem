@@ -180,6 +180,8 @@ const lessonSchema = new Schema(
     tasks: { type: [taskSchema], default: [] },
     // Хичээлийн дүнд тооцох шалгалтууд (багш сонгоно; сонгоогүй шалгалт дүнд орохгүй)
     gradeExams: { type: [{ type: Types.ObjectId, ref: 'Exam' }], default: [] },
+    // Эцсийн дүнд шалгалтын жин (%); үлдсэн нь даалгавар. Аль нэг нь байхгүй бол нөгөө нь 100%
+    examWeight: { type: Number, default: 30, min: 0, max: 100 },
   },
   { timestamps: true }
 );
