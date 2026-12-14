@@ -9,11 +9,11 @@
   var fileInput = q('[data-file]'), zoom = q('[data-zoom]'), zoomWrap = q('[data-zoom-wrap]');
   var empty = q('[data-empty]'), output = q('[data-output]'), save = q('[data-save]'), hint = q('[data-hint]');
   var SIZE = canvas.width;
-  var img = null, scale = 1, base = 1, ox = 0, oy = 0; // ox, oy: зургийн төвийн шилжилт (canvas px)
+  var img = null, iw = 0, ih = 0, scale = 1, base = 1, ox = 0, oy = 0; // ox, oy: зургийн төвийн шилжилт (canvas px)
 
   function clamp() {
     // Дугуйг үргэлж зургаар дүүргэнэ (хоосон зай гаргахгүй)
-    var w = img.width * base * scale, h = img.height * base * scale;
+    var w = iw * base * scale, h = ih * base * scale;
     var mx = Math.max(0, (w - SIZE) / 2), my = Math.max(0, (h - SIZE) / 2);
     ox = Math.min(mx, Math.max(-mx, ox));
     oy = Math.min(my, Math.max(-my, oy));
@@ -22,7 +22,7 @@
   function draw() {
     if (!img) return;
     clamp();
-    var w = img.width * base * scale, h = img.height * base * scale;
+    var w = iw * base * scale, h = ih * base * scale;
     ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, SIZE, SIZE);
     ctx.imageSmoothingQuality = 'high';
@@ -33,21 +33,42 @@
     if (!file) return;
     if (!/^image\//.test(file.type)) { hint.textContent = '⚠️ Зураг файл сонгоно уу.'; return; }
     if (file.size > 15 * 1024 * 1024) { hint.textContent = '⚠️ Зураг 15MB-аас ихгүй байна.'; return; }
-    var url = URL.createObjectURL(file);
-    var im = new Image();
-    im.onload = function () {
-      img = im;
-      base = SIZE / Math.min(im.width, im.height); // богино тал нь дугуйг дүүргэнэ
+    hint.textContent = 'Зургийг уншиж байна…';
+    decode(file).then(function (pic) {
+      img = pic.src; iw = pic.w; ih = pic.h;
+      base = SIZE / Math.min(iw, ih); // богино тал нь дугуйг дүүргэнэ (харьцааг хадгална)
       scale = 1; ox = 0; oy = 0; zoom.value = 1;
       empty.hidden = true;
       zoomWrap.hidden = false;
       save.disabled = false;
       hint.textContent = 'Зургаа чирж байрлуулаад «Хадгалах» дарна уу.';
       draw();
-      URL.revokeObjectURL(url);
-    };
-    im.onerror = function () { hint.textContent = '⚠️ Зураг уншигдсангүй. Өөр зураг сонгоно уу.'; URL.revokeObjectURL(url); };
-    im.src = url;
+    }, function () { hint.textContent = '⚠️ Зураг уншигдсангүй. Өөр зураг сонгоно уу.'; });
+  }
+
+  // Утасны зургийн EXIF эргэлтийг тооцож, жинхэнэ (natural) хэмжээг авна — өргөн/өндөр солигдож сунахаас сэргийлнэ.
+  function decode(file) {
+    if (window.createImageBitmap) {
+      try {
+        return createImageBitmap(file, { imageOrientation: 'from-image' })
+          .then(function (bm) { return { src: bm, w: bm.width, h: bm.height }; })
+          .catch(function () { return viaImage(file); });
+      } catch (e) { /* хуучин хөтөч: доорх замаар */ }
+    }
+    return viaImage(file);
+  }
+  function viaImage(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var im = new Image();
+      im.style.imageOrientation = 'from-image';
+      im.onload = function () {
+        URL.revokeObjectURL(url);
+        resolve({ src: im, w: im.naturalWidth || im.width, h: im.naturalHeight || im.height });
+      };
+      im.onerror = function () { URL.revokeObjectURL(url); reject(); };
+      im.src = url;
+    });
   }
 
   fileInput.addEventListener('change', function () { load(fileInput.files[0]); });

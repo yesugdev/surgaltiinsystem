@@ -1682,13 +1682,14 @@ form.inline { display: inline; }
 @media (prefers-reduced-motion: reduce) { .frame-art *, .frame-art { animation: none !important; } .frame-art .fa-fall { display: none; } }
 
 /* ---------- 📷 Өөрийн зураг (аватар) ---------- */
-.av-img.av-photo { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
-.avatar-photo { background: #fff !important; }
+/* Зургийг дугуйн дотор үнэмлэхүй байрлуулж, хэмжээг grid-ийн %-аас хамааруулахгүй — ямар ч хөтөч дээр сунахгүй, дугуйг дүүргэнэ */
+.avatar-photo { position: relative; overflow: hidden; background: #fff !important; aspect-ratio: 1 / 1; }
+.av-img.av-photo { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; min-width: 0; min-height: 0; object-fit: cover; object-position: center; border-radius: 50%; transform: none; animation: none; }
 @media (prefers-reduced-motion: reduce) {
   .av-img.av-photo { display: block; }
   .av-img.av-photo + .av-face { display: none; }
 }
-.cosmetic-face .av-img.av-photo { width: 100%; height: 100%; }
+.cosmetic-face { position: relative; }
 /* Том аватар (нийтийн профайл) */
 .avatar-2xl { width: 116px; height: 116px; font-size: 2.6rem; box-shadow: 0 0 0 5px #fff, 0 10px 26px rgba(17, 24, 39, 0.22); }
 .avatar-2xl.avatar-emoji { font-size: 3.8rem; }
