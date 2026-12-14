@@ -5,14 +5,14 @@ const express = require('express');
 const { Class, User, Problem, ProblemTest, CodeSubmission, CpTopic, Contest } = require('../models');
 const { cpAccess, syncCpUnlock } = require('../cp');
 const { lessonOpenFor } = require('../basics');
-const { requireRole, flash } = require('../middleware/auth');
+const { requireRole } = require('../middleware/auth');
 const { isId, clean, classNamesOf } = require('../helpers');
 const { problemOwnerFilter } = require('../access');
 const judge = require('../judge');
 const md = require('../markdown');
 const { highlight } = require('../highlight');
 const { TIERS, DIFFICULTIES, tierFor, toPoints, POINTS_PER_SOLVE, CONTEST_MAX_GAIN, PLACE_BONUS, PLACEMENT, tierByKey } = require('../coding-ranks');
-const { AVATARS, COLORS, FRAMES, TITLES, KINDS, avatarImg, priceOf, itemKey, owns, inSeason, cosmeticsFor } = require('../coding-cosmetics');
+const { KINDS, priceOf, owns, cosmeticsFor } = require('../coding-cosmetics');
 const { contestState, inContest, wallet } = require('../contests');
 
 const router = express.Router();
@@ -287,107 +287,9 @@ async function standingsClasses() {
 /** Нэрийн эхний үсгүүд (аватарт): «Бат Болд» → «ББ» */
 const initials = (name) => String(name || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 
-// ---------------- Миний аватар (сурагч) ----------------
-router.get('/profile', mainOnly, async (req, res) => {
-  if (req.user.role !== 'student') return notFound(res, 'Хуудас');
-  const u = req.user;
-  const mine = (kind) => KINDS[kind].list.filter((x) => owns(u, kind, x));
-  const all = Object.keys(KINDS).reduce((n, k) => n + KINDS[k].list.length, 0);
-  const have = Object.keys(KINDS).reduce((n, k) => n + mine(k).length, 0);
-  res.render('coding/profile', {
-    title: 'Миний аватар',
-    tier: ratingTier(u),
-    look: cosmeticsFor(u),
-    initials: initials(u.fullName),
-    avatars: mine('avatar'),
-    colors: mine('color'),
-    frames: mine('frame'),
-    titles: mine('title'),
-    lockedCount: all - have,
-    avatarImg,
-    selectedAvatar: u.codingAvatar,
-    selectedColor: u.codingColor || 'tier',
-    selectedFrame: u.codingFrame || '',
-    selectedTitle: u.codingTitle || '',
-    wallet: await wallet(u),
-  });
-});
-
-router.post('/profile', mainOnly, async (req, res) => {
-  if (req.user.role !== 'student') return notFound(res, 'Хуудас');
-  const u = req.user;
-  // Худалдаж аваагүй зүйлийг сонгож болохгүй (хөтчөөс хуурсан ч). '' = байхгүй (нэрийн үсэг / хүрээгүй / badge-гүй)
-  const update = {};
-  let locked = false;
-  for (const [kind, k] of Object.entries(KINDS)) {
-    if (!(k.field in req.body) && !(kind in req.body)) continue;
-    const raw = clean(req.body[kind], 30);
-    if (raw === '' && kind !== 'color') { update[k.field] = ''; continue; }
-    const item = k.find(raw);
-    if (!item) continue;
-    if (!owns(u, kind, item)) { locked = true; continue; }
-    update[k.field] = kind === 'color' && item.key === 'tier' ? '' : item.key;
-  }
-  await User.updateOne({ _id: u._id }, { $set: update });
-  flash(req, locked ? 'error' : 'success', locked ? 'Эхлээд дэлгүүрээс худалдаж аваарай!' : 'Профайл хадгалагдлаа.');
-  res.redirect('/coding/profile');
-});
-
-// ---------------- 🛒 Дэлгүүр: зоосоор аватар, өнгө, хүрээ, badge ----------------
-router.get('/shop', mainOnly, async (req, res) => {
-  if (req.user.role !== 'student') return notFound(res, 'Хуудас');
-  const u = req.user;
-  const item = (kind) => (x) => ({ ...x, kind, price: priceOf(x), owned: owns(u, kind, x), available: inSeason(x) });
-  res.render('coding/shop', {
-    title: 'Дэлгүүр',
-    wallet: await wallet(u),
-    look: cosmeticsFor(u),
-    initials: initials(u.fullName),
-    avatars: AVATARS.map(item('avatar')),
-    colors: COLORS.map(item('color')),
-    frames: FRAMES.map(item('frame')),
-    titles: TITLES.map(item('title')),
-    avatarImg,
-    DIFFICULTIES,
-    me: u,
-  });
-});
-
-router.post('/shop/buy', mainOnly, async (req, res) => {
-  if (req.user.role !== 'student') return notFound(res, 'Хуудас');
-  const u = req.user;
-  const kind = Object.hasOwn(KINDS, req.body.kind) ? req.body.kind : 'avatar';
-  const k = KINDS[kind];
-  const x = k.find(clean(req.body.key, 30));
-  if (!x) return notFound(res, 'Бараа');
-  if (owns(u, kind, x)) {
-    flash(req, 'success', 'Танд аль хэдийн байгаа.');
-    return res.redirect('/coding/shop');
-  }
-  if (!inSeason(x)) {
-    flash(req, 'error', `${x.name} хүрээг зөвхөн ${x.seasonName || 'тухайн'} улиралд худалдаж авна.`);
-    return res.redirect('/coding/shop');
-  }
-  const price = priceOf(x);
-  const w = await wallet(u);
-  if (w.balance < price) {
-    flash(req, 'error', `Зоос хүрэлцэхгүй байна: ${price} 🪙 хэрэгтэй, танд ${w.balance} 🪙 байна. Бодлого бодож зоос цуглуулаарай!`);
-    return res.redirect('/coding/shop');
-  }
-  // Зэрэг хоёр удаа дарахад давхар зарцуулахгүй: зарцуулсан зоос өөрчлөгдөөгүй үед л.
-  // Хуучин хэрэглэгчид coinsSpent талбаргүй байж болно — 0 бол «байхгүй»-г ч зөвшөөрнө
-  const r = await User.updateOne(
-    { _id: u._id, coinsSpent: u.coinsSpent ? u.coinsSpent : { $in: [0, null] }, codingOwned: { $ne: itemKey(kind, x.key) } },
-    { $inc: { coinsSpent: price }, $push: { codingOwned: itemKey(kind, x.key) }, $set: { [k.field]: x.key } }
-  );
-  if (x.photo && r.modifiedCount) {
-    flash(req, 'success', '🎉 «Өөрийн зураг» нээгдлээ! Одоо профайл дээрээ зургаа оруулаарай.');
-    return res.redirect('/profile#photo');
-  }
-  const label = { avatar: x.icon + ' аватар', color: x.name + ' өнгө', frame: x.icon + ' ' + x.name + ' хүрээ', title: x.icon + ' ' + x.name + ' badge' }[kind];
-  flash(req, r.modifiedCount ? 'success' : 'error', r.modifiedCount ? `🎉 Худалдаж авлаа! ${label} танд тохируулагдлаа.` : 'Дахин оролдоно уу.');
-  res.redirect('/coding/shop');
-});
+// ---------------- 🎨 Чимэглэл, 🛒 Дэлгүүр — бүх сурагчид нээлттэй /shop руу шилжсэн (src/routes/shop.js) ----------------
+router.get('/profile', (req, res) => res.redirect(301, '/shop/style'));
+router.get('/shop', (req, res) => res.redirect(301, '/shop'));
 
 // ---------------- 👤 Сурагчийн профайл (бусдад харагдана) ----------------
 // Нэгдсэн профайл руу (src/routes/profile.js) — хуучин холбоос ажилласаар байна

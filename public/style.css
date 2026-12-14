@@ -1629,7 +1629,7 @@ form.inline { display: inline; }
 .ty-award-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .ty-award-top input, .ty-award-one input[type=number] { width: 72px; display: inline-block; }
 .ty-award-one { display: inline-flex !important; gap: 4px; align-items: center; }
-.ty-sources { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.ty-sources { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
 .ty-sources .card { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px; }
 .ty-sources strong { font-size: 1.5rem; }
 .ty-src-icon { font-size: 1.5rem; }
@@ -1717,13 +1717,14 @@ form.inline { display: inline; }
 @media (prefers-reduced-motion: reduce) { .frame-art *, .frame-art { animation: none !important; } .frame-art .fa-fall { display: none; } }
 
 /* ---------- 📷 Өөрийн зураг (аватар) ---------- */
-.av-img.av-photo { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
-.avatar-photo { background: #fff !important; }
+/* Зургийг дугуйн дотор үнэмлэхүй байрлуулж, хэмжээг grid-ийн %-аас хамааруулахгүй — ямар ч хөтөч дээр сунахгүй, дугуйг дүүргэнэ */
+.avatar-photo { position: relative; overflow: hidden; background: #fff !important; aspect-ratio: 1 / 1; }
+.av-img.av-photo { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; min-width: 0; min-height: 0; object-fit: cover; object-position: center; border-radius: 50%; transform: none; animation: none; }
 @media (prefers-reduced-motion: reduce) {
   .av-img.av-photo { display: block; }
   .av-img.av-photo + .av-face { display: none; }
 }
-.cosmetic-face .av-img.av-photo { width: 100%; height: 100%; }
+.cosmetic-face { position: relative; }
 /* Том аватар (нийтийн профайл) */
 .avatar-2xl { width: 116px; height: 116px; font-size: 2.6rem; box-shadow: 0 0 0 5px #fff, 0 10px 26px rgba(17, 24, 39, 0.22); }
 .avatar-2xl.avatar-emoji { font-size: 3.8rem; }
@@ -1800,3 +1801,17 @@ form.inline { display: inline; }
   .pp2-stats > div { min-width: 70px; flex: 1; }
 }
 @media (prefers-reduced-motion: reduce) { .pp2-orb, .pp2-bg-rainbow .pp2-banner, .shop-photo-cam { animation: none; } }
+
+/* 🪙 Дүнгээс авсан зоос (даалгавар, тест, шалгалтын үр дүн) */
+.coin-earned { display: inline-flex; align-items: center; gap: 4px; margin-top: 8px; padding: 4px 14px; border-radius: 999px; background: linear-gradient(90deg, #fff7d6, #ffe8a3); color: #8a5300; font-weight: 700; box-shadow: 0 2px 8px rgba(245, 158, 11, 0.25); animation: pop-in 0.5s ease both; }
+@media (prefers-reduced-motion: reduce) { .coin-earned { animation: none; } }
+
+/* ---------- 🛒 Дэлгүүр: цэс, зоосны үлдэгдэл ---------- */
+.nav a.nav-shop { color: #b45309; background: linear-gradient(90deg, #fff7ed, #fef3c7); font-weight: 600; }
+.nav a.nav-shop:hover, .nav a.nav-shop.active { color: #92400e; background: linear-gradient(90deg, #ffedd5, #fde68a); }
+.coin-pill { display: inline-flex; align-items: center; gap: 4px; padding: 4px 12px; border-radius: 999px; background: linear-gradient(135deg, #fef9c3, #fde68a); border: 1px solid #facc15; color: #854d0e; font-size: 0.9rem; white-space: nowrap; box-shadow: 0 1px 3px rgba(202, 138, 4, 0.25); transition: transform 0.15s ease, box-shadow 0.15s ease; }
+.coin-pill:hover { text-decoration: none; transform: translateY(-1px); box-shadow: 0 3px 8px rgba(202, 138, 4, 0.35); }
+.coin-pill strong { font-variant-numeric: tabular-nums; }
+.shop-hero .shop-preview { flex: 1 1 420px; min-width: 0; }
+.shop-hero .shop-wallet { margin-left: auto; padding: 12px 16px; border-radius: 14px; background: rgba(255, 255, 255, 0.75); border: 1px solid #fde4b8; text-align: right; }
+.shop-wallet .btn { margin-top: 2px; }

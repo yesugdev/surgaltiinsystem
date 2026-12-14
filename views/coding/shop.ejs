@@ -1,19 +1,19 @@
 <%- include('../partials/header') %>
-<a href="/coding" class="back">← Өрсөлдөөнт Coding</a>
+<a href="/profile" class="back">← Миний профайл</a>
 
 <section class="shop-hero">
   <div class="shop-preview">
     <%- include('_avatar', { look: look, initials: initials, size: 'xl', animate: true }) %>
     <div>
       <h1>🛒 Дэлгүүр</h1>
-      <p class="muted small">⌨️ <a href="/typing">Шивэлтийн тест</a>-ээс ч зоос авна. Бодлого бүтэн бодох бүрт: <span class="diff-chip diff-easy">🟢 <%= DIFFICULTIES.easy.points %></span> <span class="diff-chip diff-medium">🟡 <%= DIFFICULTIES.medium.points %></span> <span class="diff-chip diff-hard">🔴 <%= DIFFICULTIES.hard.points %></span></p>
+      <p class="muted small">Зоос цуглуулах: 📚 <a href="/learn">даалгавар, тест</a>, 📝 <a href="/student">шалгалтын</a> дүн, ⌨️ <a href="/typing">шивэлтийн тест</a>, 💻 бодлого бүтэн бодох бүрт: <span class="diff-chip diff-easy">🟢 <%= DIFFICULTIES.easy.points %></span> <span class="diff-chip diff-medium">🟡 <%= DIFFICULTIES.medium.points %></span> <span class="diff-chip diff-hard">🔴 <%= DIFFICULTIES.hard.points %></span></p>
     </div>
   </div>
   <div class="shop-wallet">
     <strong>🪙 <%= wallet.balance %></strong>
     <span class="small muted">нийт олсон <%= wallet.earned %> · зарцуулсан <%= wallet.spent %></span>
-    <% if (wallet.sources) { %><span class="small muted" title="Зоосны эх үүсвэр">💻 бодлого <%= wallet.sources.coding %> · ⌨️ шивэлт <%= wallet.sources.typing %> · 🎁 багш <%= wallet.sources.teacher %> · <a href="/typing/coins">түүх</a></span><% } %>
-    <a class="btn btn-sm" href="/coding/profile">🎨 Миний профайл</a> <a class="btn btn-sm" href="/profile/<%= me._id %>?view=public">👤 Бусдад харагдах</a>
+    <% if (wallet.sources) { %><span class="small muted" title="Зоосны эх үүсвэр">💻 бодлого <%= wallet.sources.coding %> · 📚 хичээл <%= wallet.sources.lessons %> · ⌨️ шивэлт <%= wallet.sources.typing %> · 🎁 багш <%= wallet.sources.teacher %> · <a href="/typing/coins">түүх</a></span><% } %>
+    <span><a class="btn btn-sm btn-primary" href="/shop/style">🎨 Чимэглэл сонгох</a> <a class="btn btn-sm" href="/profile/<%= me._id %>?view=public">👤 Бусдад харагдах</a></span>
   </div>
 </section>
 
@@ -36,7 +36,7 @@
     <% } else if (!x.available) { %>
       <span class="badge" title="Зөвхөн <%= x.seasonName %> улиралд">🔒 <%= x.seasonName %> улирал</span>
     <% } else { %>
-      <form method="post" action="/coding/shop/buy" data-confirm="<%= x.price %> 🪙-оор худалдаж авах уу?">
+      <form method="post" action="/shop/buy" data-confirm="<%= x.price %> 🪙-оор худалдаж авах уу?">
         <input type="hidden" name="kind" value="<%= x.kind %>"><input type="hidden" name="key" value="<%= x.key %>">
         <button class="btn btn-sm <%= can ? 'btn-primary' : '' %>" <%= can ? '' : 'disabled' %> title="<%= can ? '' : 'Зоос хүрэлцэхгүй' %>">🪙 <%= x.price %></button>
       </form>
@@ -61,7 +61,7 @@
         <span class="badge badge-green">✓ Танд бий</span>
         <a class="btn btn-primary" href="/profile#photo">📷 Зураг оруулах / солих</a>
       <% } else { %>
-        <form method="post" action="/coding/shop/buy" data-confirm="<%= photo.price %> 🪙-оор «Өөрийн зураг»-ийг нээх үү?">
+        <form method="post" action="/shop/buy" data-confirm="<%= photo.price %> 🪙-оор «Өөрийн зураг»-ийг нээх үү?">
           <input type="hidden" name="kind" value="avatar"><input type="hidden" name="key" value="photo">
           <button class="btn btn-lg <%= canBuy ? 'btn-primary' : '' %>" <%= canBuy ? '' : 'disabled' %> title="<%= canBuy ? '' : 'Зоос хүрэлцэхгүй' %>">🪙 <%= photo.price %></button>
         </form>

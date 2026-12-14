@@ -44,6 +44,7 @@
           <a href="/student" class="<%= on('/student') %>">Шалгалт</a>
           <a href="/profile" class="<%= on('/profile') %>">📊 Профайл</a>
           <a href="/typing" class="<%= on('/typing') %>">⌨️ Шивэлт</a>
+          <a href="/shop" class="nav-shop <%= on('/shop') %>">🛒 Дэлгүүр</a>
         <% } else { %>
           <a href="/lessons" class="<%= on('/lessons') %>">Хичээл</a>
           <a href="/exams" class="<%= on('/exams') %>">Шалгалт</a>
@@ -79,6 +80,7 @@
         <% } %>
       </nav>
       <div class="userbox">
+        <% if (u.role === 'student' && locals.coinBalance != null) { %><a href="/shop" class="coin-pill" title="Миний зоос — дэлгүүрт зарцуулна"><span aria-hidden="true">🪙</span> <strong><%= coinBalance %></strong></a><% } %>
         <% if (u.role === 'student') { %><a href="/profile" class="userbox-name userbox-link" title="Миний профайл"><span class="userbox-full"><%= u.fullName %></span><small class="muted"><%= ROLE_LABELS[u.role] %></small></a>
         <% } else { %><span class="userbox-name" title="<%= u.fullName %>"><span class="userbox-full"><%= u.fullName %></span><small class="muted"><%= ROLE_LABELS[u.role] %></small></span><% } %>
         <a href="/password" class="btn btn-ghost btn-sm">Нууц үг</a>

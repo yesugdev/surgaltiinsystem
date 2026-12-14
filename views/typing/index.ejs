@@ -7,7 +7,7 @@
   <div class="ty-hero-side">
     <% if (wallet) { %>
       <a class="ty-wallet" href="/typing/coins" title="Нэгдсэн хэтэвч: бодлого + шивэлт + багшийн шагнал"><strong>🪙 <span data-balance><%= wallet.balance %></span></strong><span>зоос · түүх</span></a>
-      <% if (canShop) { %><a class="btn btn-sm" href="/coding/shop">🛒 Дэлгүүр</a><% } %>
+      <% if (canShop) { %><a class="btn btn-sm" href="/shop">🛒 Дэлгүүр</a><% } %>
     <% } %>
     <a class="btn btn-sm" href="/typing/leaderboard?lang=<%= test.lang %>&duration=<%= test.duration %>">🏆 Rank самбар</a>
   </div>

@@ -23,12 +23,12 @@
 
 <section class="rank-hero tier-<%= me.tier.key %>">
   <div class="rank-main">
-    <a class="rank-avatar" href="/coding/profile" title="Аватар солих">
+    <a class="rank-avatar" href="/shop/style" title="Аватар солих">
       <%- include('_avatar', { look: me.look, initials: me.initials, size: 'xl', animate: true }) %>
       <span class="rank-avatar-badge" aria-hidden="true"><%= me.tier.icon %></span>
     </a>
     <div>
-      <span class="muted small">Таны зэрэглэл · <%= me.tier.level %>-р түвшин · <a href="/coding/profile">🎨 Аватар</a> · <a href="/profile/<%= user._id %>?view=public">👤 Миний профайл</a></span>
+      <span class="muted small">Таны зэрэглэл · <%= me.tier.level %>-р түвшин · <a href="/shop/style">🎨 Аватар</a> · <a href="/profile/<%= user._id %>?view=public">👤 Миний профайл</a></span>
       <%- include('_title', { look: me.look }) %>
       <h2 class="rank-name"><%= me.tier.name %></h2>
       <% if (me.tier.next) { %>
@@ -41,7 +41,7 @@
   <div class="rank-stats">
     <div title="Зөвхөн contest-оор нэмэгдэнэ"><strong><%= me.tier.points %></strong><span>🏅 ranking</span></div>
     <div><strong><%= me.rank ? '#' + me.rank : '—' %></strong><span><%= me.players %> сурагчаас</span></div>
-    <a class="rank-coins" href="/coding/shop" title="Бодсон бодлогын оноо — дэлгүүрт зарцуулна"><strong>🪙 <%= me.wallet.balance %></strong><span>зоос · 🛒 Дэлгүүр</span></a>
+    <a class="rank-coins" href="/shop" title="Бодсон бодлогын оноо — дэлгүүрт зарцуулна"><strong>🪙 <%= me.wallet.balance %></strong><span>зоос · 🛒 Дэлгүүр</span></a>
   </div>
   <% if (top.length) { %>
     <a class="rank-top" href="/coding/standings">

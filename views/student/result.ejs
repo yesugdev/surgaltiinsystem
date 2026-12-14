@@ -12,6 +12,7 @@
     <% } else { %>
       <div class="big-score"><%= fmtScore(attempt.score) %><small> / <%= fmtScore(attempt.maxScore) %></small></div>
       <div class="muted"><%= attempt.maxScore ? fmtScore(attempt.score / attempt.maxScore * 100) + '%' : '' %></div>
+      <% if (lessonCoinsFor(attempt.score, attempt.maxScore, 'exam', false)) { %><div class="coin-earned" title="Дүнгээс авсан зоос">🪙 +<%= lessonCoinsFor(attempt.score, attempt.maxScore, 'exam', false) %> зоос</div><% } %>
     <% } %>
   </div>
 

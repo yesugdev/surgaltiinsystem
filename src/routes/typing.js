@@ -2,11 +2,12 @@
 // Бүх сурагч оролцоно. Багш, админ rank самбар харж, сурагчдыг зоосоор шагнана.
 const express = require('express');
 const { User, Class, TypingResult, CoinGrant } = require('../models');
-const { requireRole, flash } = require('../middleware/auth');
+const { requireRole, flash, refreshCoins } = require('../middleware/auth');
 const { isId, clean, fmtDate } = require('../helpers');
 const { wallet } = require('../contests');
 const { cosmeticsFor } = require('../coding-cosmetics');
 const T = require('../typing');
+const { lessonCoinHistory, LESSON_COIN_RULES } = require('../lesson-coins');
 
 const router = express.Router();
 router.use(requireRole());
@@ -44,7 +45,7 @@ router.get('/', async (req, res) => {
     wallet: w,
     next: T.nextMilestone(myBestLang),
     myBestLang,
-    canShop: !!u.codingPlayer,
+    canShop: true,
     scripts: ['/celebrate.js', '/typing.js'],
   });
 });
@@ -76,6 +77,7 @@ router.post('/finish', async (req, res) => {
   if (score.wpm > T.MAX_WPM || score.rawWpm > T.MAX_WPM * 1.3) return res.status(400).json({ error: 'Дүн хэт өндөр — хүчингүй гэж үзлээ.' });
 
   const saved = await T.saveResult(req.user, test, score);
+  refreshCoins(req);
   const w = req.user.role === 'student' ? await wallet(req.user) : null;
   const pbs = await T.personalBests(req.user._id);
   const myBestLang = T.bestWpm(pbs, test.lang);
@@ -121,11 +123,12 @@ router.get('/leaderboard', async (req, res) => {
 // ---------------- 🪙 Миний зоос ----------------
 router.get('/coins', async (req, res) => {
   if (req.user.role !== 'student') return res.redirect('/typing');
-  const [w, history] = await Promise.all([
+  const [w, history, lessonHistory] = await Promise.all([
     wallet(req.user),
     CoinGrant.find({ user: req.user._id }).sort({ createdAt: -1 }).limit(100).populate('by', 'fullName').lean(),
+    lessonCoinHistory(req.user._id, 50),
   ]);
-  res.render('typing/coins', { title: '🪙 Миний зоос', wallet: w, history, canShop: !!req.user.codingPlayer, fmtDate });
+  res.render('typing/coins', { title: '🪙 Миний зоос', wallet: w, history, lessonHistory, LESSON_COIN_RULES, canShop: true, fmtDate });
 });
 
 // ---------------- 🎁 Багш: зоосоор шагнах ----------------

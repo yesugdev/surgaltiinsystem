@@ -22,6 +22,7 @@
     <div class="card result-card">
       <div class="big-score"><%= fmtScore(sub.score) %><small> / <%= fmtScore(sub.maxScore) %></small></div>
       <div class="muted">Дүгнэгдсэн · <%= fmtDate(sub.gradedAt) %></div>
+      <% if (lessonCoinsFor(sub.score, sub.maxScore, 'task', sub.late)) { %><div class="coin-earned" title="Дүнгээс авсан зоос">🪙 +<%= lessonCoinsFor(sub.score, sub.maxScore, 'task', sub.late) %> зоос</div><% } %>
       <% if (sub.feedback) { %><div class="feedback"><strong>Багшийн сэтгэгдэл:</strong> <span class="prewrap"><%= sub.feedback %></span></div><% } %>
     </div>
   <% } %>

@@ -5,7 +5,7 @@
     <h2>🏅 Амжилт</h2>
     <% if (!locals.publicView) { %><div class="pf-coins" title="Нэгдсэн хэтэвч">
       <strong>🪙 <%= w.balance %></strong>
-      <span class="muted small">💻 <%= w.sources.coding %> · ⌨️ <%= w.sources.typing %> · 🎁 <%= w.sources.teacher %> · 🛒 −<%= w.spent %></span>
+      <span class="muted small">💻 <%= w.sources.coding %> · 📚 <%= w.sources.lessons %> · ⌨️ <%= w.sources.typing %> · 🎁 <%= w.sources.teacher %> · 🛒 −<%= w.spent %></span>
       <% if (own) { %><a class="small" href="/typing/coins">түүх →</a><% } %>
     </div><% } %>
   </div>
@@ -15,7 +15,7 @@
       <section class="card pf-ach-card tier-<%= c.tier.key %>">
         <div class="pf-ach-title">
           <h3>💻 Өрсөлдөөнт Coding</h3>
-          <% if (own && c.isPlayer) { %><a class="small" href="/coding/profile">🎨 Чимэглэл засах →</a><% } %>
+          <% if (own && c.isPlayer) { %><a class="small" href="/shop/style">🎨 Чимэглэл засах →</a><% } %>
         </div>
         <div class="pf-tier">
           <span class="pf-tier-icon"><%= c.tier.icon %></span>
