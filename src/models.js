@@ -178,6 +178,10 @@ const lessonSchema = new Schema(
     contentFormat: { type: String, enum: ['rich', 'markdown', 'latex'], default: 'rich' },
     attachments: { type: [fileRefSchema], default: [] },
     tasks: { type: [taskSchema], default: [] },
+    // Хичээлийн дүнд тооцох шалгалтууд (багш сонгоно; сонгоогүй шалгалт дүнд орохгүй)
+    gradeExams: { type: [{ type: Types.ObjectId, ref: 'Exam' }], default: [] },
+    // Эцсийн дүнд шалгалтын жин (%); үлдсэн нь даалгавар. Аль нэг нь байхгүй бол нөгөө нь 100%
+    examWeight: { type: Number, default: 30, min: 0, max: 100 },
   },
   { timestamps: true }
 );
@@ -429,7 +433,21 @@ const profilePhotoSchema = new Schema(
   { timestamps: true }
 );
 
+// Хичээлийн дүнд багшийн өгсөн нэмэлт оноо (сурагч бүрт нэг). Сөрөг байж болно (хасалт).
+const gradeBonusSchema = new Schema(
+  {
+    lesson: { type: Types.ObjectId, ref: 'Lesson', required: true },
+    student: { type: Types.ObjectId, ref: 'User', required: true, index: true },
+    points: { type: Number, required: true },
+    note: { type: String, default: '', trim: true, maxlength: 200 },
+    by: { type: Types.ObjectId, ref: 'User', default: null },
+  },
+  { timestamps: true }
+);
+gradeBonusSchema.index({ lesson: 1, student: 1 }, { unique: true });
+
 module.exports = {
+  GradeBonus: mongoose.model('GradeBonus', gradeBonusSchema),
   ProfilePhoto: mongoose.model('ProfilePhoto', profilePhotoSchema),
   TypingResult: mongoose.model('TypingResult', typingResultSchema),
   CoinGrant: mongoose.model('CoinGrant', coinGrantSchema),

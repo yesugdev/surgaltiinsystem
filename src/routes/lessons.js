@@ -1,5 +1,6 @@
 const express = require('express');
-const { Subject, Class, User, Lesson, Submission } = require('../models');
+const { Subject, Class, User, Lesson, Submission, GradeBonus, Exam, Attempt } = require('../models');
+const { GRADE_SCALE, PASS_MIN, letterFor } = require('../grade-scale');
 const { requireRole, flash } = require('../middleware/auth');
 const { clean, isId, toArray, parseInputDate, fmtScore, fmtDate, classNamesOf, relevantClassIds, loadClassesLabel } = require('../helpers');
 const { groupSubjects, selectFilter, countBySubject } = require('../subject-groups');
@@ -217,6 +218,7 @@ router.post('/:id/publish', loadLesson, async (req, res) => {
 
 router.post('/:id/delete', loadLesson, async (req, res) => {
   await removeSubmissions({ lesson: req.lesson._id });
+  await GradeBonus.deleteMany({ lesson: req.lesson._id });
   await files.deleteFiles(req.lesson.attachments.map((a) => a.fileId));
   await Lesson.deleteOne({ _id: req.lesson._id });
   flash(req, 'success', `"${req.lesson.title}" хичээл устгагдлаа.`);
@@ -667,46 +669,168 @@ router.post('/:id/tasks/:tid/submissions/:sid/delete', loadLesson, findTask, loa
 });
 
 // ---------------- Дүнгийн хүснэгт ----------------
+/**
+ * Хичээлийн дүн: даалгавар бүрийн оноо + багшийн нэмэлт оноо → эцсийн оноо, хувь, үсгэн дүн.
+ * Илгээгээгүй = 0; илгээсэн ч дүгнээгүй ажлыг (pending) тоолж анхааруулна.
+ */
 async function buildGradebook(lesson) {
-  const subs = await Submission.find({ lesson: lesson._id }).select('student taskId score maxScore needsReview submittedAt late').lean();
+  const examIds = lesson.gradeExams || [];
+  const [subs, bonuses, exams, attempts] = await Promise.all([
+    Submission.find({ lesson: lesson._id }).select('student taskId score maxScore needsReview submittedAt late').lean(),
+    GradeBonus.find({ lesson: lesson._id }).lean(),
+    examIds.length ? Exam.find({ _id: { $in: examIds } }).select('title questions.points startAt endAt').lean() : [],
+    examIds.length ? Attempt.find({ exam: { $in: examIds }, submittedAt: { $ne: null } }).select('exam student score maxScore needsReview submittedAt').lean() : [],
+  ]);
+  // Хичээлд оноогдсон ангийн сурагчид (+ илгээлттэй); шалгалтын оролдлогыг зөвхөн эдгээр сурагчдад тооцно
   const students = await lessonStudents(lesson, subs.map((s) => s.student));
   const map = new Map(subs.map((s) => [String(s.student) + ':' + String(s.taskId), s]));
-  const tasks = lesson.tasks.map((t) => ({ _id: t._id, title: t.title, type: t.type, total: t.type === 'quiz' ? t.questions.reduce((s, q) => s + q.points, 0) : t.maxPoints }));
+  for (const a of attempts) map.set(String(a.student) + ':' + String(a.exam), a);
+  const bonusMap = new Map(bonuses.map((b) => [String(b.student), b]));
+  const examOrder = new Map(examIds.map((id, i) => [String(id), i]));
+  exams.sort((x, y) => examOrder.get(String(x._id)) - examOrder.get(String(y._id)));
+  const tasks = [
+    ...lesson.tasks.map((t) => ({ _id: t._id, title: t.title, type: t.type, total: t.type === 'quiz' ? t.questions.reduce((s, q) => s + q.points, 0) : t.maxPoints })),
+    ...exams.map((e) => ({ _id: e._id, title: e.title, type: 'exam', total: e.questions.reduce((s, q) => s + q.points, 0) })),
+  ];
   const maxTotal = tasks.reduce((s, t) => s + t.total, 0);
+  const taskMax = tasks.filter((t) => t.type !== 'exam').reduce((s, t) => s + t.total, 0);
+  const examMax = maxTotal - taskMax;
+  // Жин: даалгавар ба шалгалт хоёулаа байвал шалгалт = examWeight%, даалгавар = үлдсэн; нэг нь л байвал тэр нь 100%
+  const ew = Number.isFinite(lesson.examWeight) ? lesson.examWeight : 30;
+  const weights = taskMax && examMax ? { task: 100 - ew, exam: ew } : { task: taskMax ? 100 : 0, exam: examMax ? 100 : 0 };
   const rows = students.map((st) => {
-    let sum = 0;
+    let taskSum = 0;
+    let examSum = 0;
     let done = 0;
+    let pending = 0;
     const cells = tasks.map((t) => {
       const sub = map.get(String(st._id) + ':' + String(t._id)) || null;
+      const status = submissionStatus(t, sub);
       if (sub?.submittedAt) done++;
-      if (sub?.score != null) sum += sub.score;
-      return { task: t, sub, status: submissionStatus(t, sub) };
+      if (status === 'pending') pending++;
+      if (sub?.score != null) {
+        if (t.type === 'exam') examSum += sub.score;
+        else taskSum += sub.score;
+      }
+      return { task: t, sub, status };
     });
-    return { student: st, cells, sum, done, pct: maxTotal ? (sum / maxTotal) * 100 : null };
+    const taskPct = taskMax ? Math.min(100, (taskSum / taskMax) * 100) : null;
+    const examPct = examMax ? Math.min(100, (examSum / examMax) * 100) : null;
+    // Жигнэсэн суурь оноо (100 онооны системээр)
+    const base = maxTotal ? ((taskPct || 0) * weights.task + (examPct || 0) * weights.exam) / 100 : null;
+    const b = bonusMap.get(String(st._id));
+    const bonus = b ? b.points : 0;
+    // Нэмэлт оноо 100 онооны системээр нэмэгдэнэ; 0–100 хооронд
+    const pct = base == null ? null : Math.max(0, Math.min(100, base + bonus));
+    return { student: st, cells, taskSum, examSum, sum: taskSum + examSum, taskPct, examPct, base, done, pending, bonus, bonusNote: b?.note || '', pct, grade: letterFor(pct) };
   });
-  return { tasks, rows, maxTotal };
+  return { tasks, rows, maxTotal, taskMax, examMax, weights, examWeight: ew, stats: gradeStats(tasks, rows) };
+}
+
+/** Дүнд тооцож болох шалгалтууд: хичээлийн ангитай давхцсан, ижил төрлийн (эсвэл төрөлгүй), багшийн харах эрхтэй */
+async function candidateExams(user, lesson) {
+  const filter = { ...ownerFilter(user), classIds: { $in: lesson.classIds } };
+  if (lesson.subject) filter.subject = { $in: [lesson.subject, null] };
+  const list = await Exam.find(filter).select('title subject classIds startAt endAt published questions.points').sort({ startAt: -1, createdAt: -1 }).limit(200).lean();
+  const chosen = new Set((lesson.gradeExams || []).map(String));
+  // Сонгосон ч одоо шүүлтүүрт орохгүй болсон (анги өөрчилсөн г.м.) шалгалтыг харуулсаар байна — арилгаж болохоор
+  const missing = [...chosen].filter((id) => !list.some((e) => String(e._id) === id));
+  if (missing.length) list.push(...(await Exam.find({ _id: { $in: missing } }).select('title subject classIds startAt endAt published questions.points').lean()));
+  const counts = await Attempt.aggregate([{ $match: { exam: { $in: list.map((e) => e._id) }, submittedAt: { $ne: null } } }, { $group: { _id: '$exam', n: { $sum: 1 } } }]);
+  const countMap = new Map(counts.map((c) => [String(c._id), c.n]));
+  return list.map((e) => ({ ...e, maxScore: e.questions.reduce((s, q) => s + q.points, 0), attempts: countMap.get(String(e._id)) || 0, counted: chosen.has(String(e._id)) }));
+}
+
+/** Хичээлийн статистик: дундаж, тэнцсэн, дүнгийн тархалт, даалгавар бүрийн дундаж */
+function gradeStats(tasks, rows) {
+  const withPct = rows.filter((r) => r.pct != null);
+  const avg = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+  const dist = GRADE_SCALE.map((g) => ({ ...g, n: withPct.filter((r) => r.grade && r.grade.key === g.key).length }));
+  const taskAvg = tasks.map((t, i) => {
+    const scores = rows.map((r) => r.cells[i]).filter((c) => c.status === 'graded').map((c) => c.sub.score);
+    const a = avg(scores);
+    return { avg: a, pct: a != null && t.total ? (a / t.total) * 100 : null, n: scores.length };
+  });
+  return {
+    count: rows.length,
+    avgPct: avg(withPct.map((r) => r.pct)),
+    passed: withPct.filter((r) => r.pct >= PASS_MIN).length,
+    maxPct: withPct.length ? Math.max(...withPct.map((r) => r.pct)) : null,
+    minPct: withPct.length ? Math.min(...withPct.map((r) => r.pct)) : null,
+    pending: rows.reduce((n, r) => n + r.pending, 0),
+    bonusCount: rows.filter((r) => r.bonus).length,
+    dist,
+    taskAvg,
+  };
 }
 
 router.get('/:id/grades', loadLesson, async (req, res) => {
-  const gb = await buildGradebook(req.lesson);
-  res.render('lessons/grades', { title: 'Дүн · ' + req.lesson.title, lesson: req.lesson, ...gb });
+  const [gb, examOptions] = await Promise.all([buildGradebook(req.lesson), candidateExams(req.user, req.lesson)]);
+  res.render('lessons/grades', { title: 'Дүн · ' + req.lesson.title, lesson: req.lesson, ...gb, examOptions, GRADE_SCALE, PASS_MIN });
+});
+
+// Дүнд тооцох шалгалтуудыг сонгох (exam = сонгосон id-ууд; сонгоогүй нь дүнд орохгүй)
+router.post('/:id/grades/exams', loadLesson, async (req, res) => {
+  const allowed = new Set((await candidateExams(req.user, req.lesson)).map((e) => String(e._id)));
+  const picked = [...new Set(toArray(req.body.exam).map(String))].filter((id) => isId(id) && allowed.has(id));
+  const w = Math.round(Number(String(req.body.examWeight ?? '').replace(',', '.')));
+  req.lesson.gradeExams = picked;
+  if (Number.isFinite(w) && w >= 0 && w <= 100) req.lesson.examWeight = w;
+  await req.lesson.save();
+  flash(req, 'success', picked.length ? `Дүнд ${picked.length} шалгалт ${req.lesson.examWeight}%-ийн жингээр тооцогдоно.` : 'Дүнд шалгалт тооцохгүй.');
+  res.redirect(base(req.lesson) + '/grades');
+});
+
+// Багшийн нэмэлт оноо: b_<сурагчийн id> = оноо (хоосон/0 = арилгах), n_<id> = тайлбар
+router.post('/:id/grades/bonus', loadLesson, async (req, res) => {
+  const lesson = req.lesson;
+  const students = await lessonStudents(lesson, (await Submission.find({ lesson: lesson._id }).distinct('student')));
+  const limit = 100; // нэмэлт оноо 100 онооны системээр
+  let changed = 0;
+  let bad = 0;
+  const ops = [];
+  for (const st of students) {
+    const key = 'b_' + st._id;
+    if (!(key in req.body)) continue;
+    const raw = String(req.body[key] ?? '').trim().replace(',', '.');
+    const note = clean(req.body['n_' + st._id], 200);
+    const filter = { lesson: lesson._id, student: st._id };
+    if (raw === '' || Number(raw) === 0) {
+      ops.push({ deleteOne: { filter } });
+      continue;
+    }
+    const pts = Math.round(Number(raw) * 100) / 100;
+    if (!Number.isFinite(pts) || Math.abs(pts) > limit) { bad++; continue; }
+    ops.push({ updateOne: { filter, update: { $set: { points: pts, note, by: req.user._id } }, upsert: true } });
+  }
+  if (ops.length) {
+    const r = await GradeBonus.bulkWrite(ops, { ordered: false });
+    changed = (r.upsertedCount || 0) + (r.modifiedCount || 0) + (r.deletedCount || 0);
+  }
+  if (bad) flash(req, 'error', `${bad} сурагчийн нэмэлт оноо буруу байна (±${limit} хүртэл тоо оруулна). Бусад нь хадгалагдлаа.`);
+  else flash(req, 'success', changed ? `Нэмэлт оноо хадгалагдлаа (${changed} өөрчлөлт).` : 'Өөрчлөлт алга.');
+  res.redirect(base(lesson) + '/grades');
 });
 
 router.get('/:id/grades.csv', loadLesson, async (req, res) => {
-  const { tasks, rows, maxTotal } = await buildGradebook(req.lesson);
+  const { tasks, rows, weights } = await buildGradebook(req.lesson);
   const esc = (v) => {
     const s = String(v ?? '');
     return /[",\n;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   };
-  const lines = [['Анги', 'Сурагч', 'Нэвтрэх нэр', ...tasks.map((t) => `${t.title} (${fmtScore(t.total)})`), `Нийт (${fmtScore(maxTotal)})`, 'Хувь']];
+  const lines = [['Анги', 'Сурагч', 'Нэвтрэх нэр', ...tasks.map((t) => `${t.type === 'exam' ? 'Шалгалт: ' : ''}${t.title} (${fmtScore(t.total)})`), `Даалгавар % (жин ${weights.task}%)`, `Шалгалт % (жин ${weights.exam}%)`, 'Нэмэлт оноо', 'Тайлбар', 'Эцсийн оноо (100)', 'Дүн']];
   for (const r of rows) {
     lines.push([
       r.student.className,
       r.student.fullName,
       r.student.username,
       ...r.cells.map((c) => (c.sub?.score != null ? fmtScore(c.sub.score) : c.status === 'pending' ? 'шалгаагүй' : '')),
-      fmtScore(r.sum),
-      r.pct == null ? '' : fmtScore(r.pct),
+      r.taskPct == null ? '' : fmtScore(Math.round(r.taskPct * 10) / 10),
+      r.examPct == null ? '' : fmtScore(Math.round(r.examPct * 10) / 10),
+      r.bonus ? fmtScore(r.bonus) : '',
+      r.bonusNote,
+      r.pct == null ? '' : fmtScore(Math.round(r.pct * 10) / 10),
+      r.grade ? r.grade.key : '',
     ]);
   }
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
