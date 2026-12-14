@@ -744,7 +744,7 @@ async function candidateExams(user, lesson) {
 
 router.get('/:id/grades', loadLesson, async (req, res) => {
   const [gb, examOptions] = await Promise.all([buildGradebook(req.lesson), candidateExams(req.user, req.lesson)]);
-  res.render('lessons/grades', { title: 'Дүн · ' + req.lesson.title, lesson: req.lesson, ...gb, examOptions, GRADE_SCALE, PASS_MIN });
+  res.render('lessons/grades', { wide: true, title: 'Дүн · ' + req.lesson.title, lesson: req.lesson, ...gb, examOptions, GRADE_SCALE, PASS_MIN });
 });
 
 // Дүнд тооцох шалгалтуудыг сонгох (exam = сонгосон id-ууд; сонгоогүй нь дүнд орохгүй)

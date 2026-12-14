@@ -90,7 +90,7 @@
     <% } %>
   </div>
 </header>
-<main class="container">
+<main class="container<%= locals.wide ? ' container-wide' : '' %>">
 <% if (locals.flash) { %>
   <div class="flash flash-<%= flash.type %>" role="status"><%= flash.message %></div>
 <% } %>

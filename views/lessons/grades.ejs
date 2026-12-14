@@ -19,12 +19,13 @@
   <%- include('../grades/_stats') %>
 
   <form method="post" action="<%= b %>/grades/bonus" class="card gradebook-wrap">
+    <div class="gb-tools"><button type="button" class="btn btn-sm" data-gb-full>⛶ Бүтэн дэлгэцээр</button><span class="muted small">Хүснэгтийг хажуу тийш гүйлгэж (Shift + хулганы дугуй) бүх баганыг харна.</span></div>
     <table class="table gradebook">
       <thead>
         <tr>
           <th>Сурагч</th>
           <% tasks.forEach(function (t) { %>
-            <th class="num <%= t.type === 'exam' ? 'gs-exam-col' : '' %>"><a href="<%= t.type === 'exam' ? '/exams/' + t._id + '/results' : b + '/tasks/' + t._id %>" title="<%= t.type === 'exam' ? 'Шалгалт: ' : '' %><%= t.title %>"><%= t.type === 'exam' ? '🧾' : t.type === 'quiz' ? '📝' : '📎' %> <%= t.title.length > 18 ? t.title.slice(0, 17) + '…' : t.title %></a><div class="muted small"><%= t.type === 'exam' ? 'шалгалт · ' : '' %><%= fmtScore(t.total) %></div></th>
+            <th class="num <%= t.type === 'exam' ? 'gs-exam-col' : '' %>"><a href="<%= t.type === 'exam' ? '/exams/' + t._id + '/results' : b + '/tasks/' + t._id %>" title="<%= t.type === 'exam' ? 'Шалгалт: ' : '' %><%= t.title %>"><span class="gb-title"><%= t.type === 'exam' ? '🧾' : t.type === 'quiz' ? '📝' : '📎' %> <%= t.title %></span></a><div class="muted small"><%= t.type === 'exam' ? 'шалгалт · ' : '' %><%= fmtScore(t.total) %></div></th>
           <% }) %>
           <th class="num">Даалгавар<div class="muted small"><%= weights.task %>%</div></th>
           <% if (examMax) { %><th class="num">Шалгалт<div class="muted small"><%= weights.exam %>%</div></th><% } %>
@@ -49,7 +50,7 @@
           <td class="num" title="<%= fmtScore(r.taskSum) %> / <%= fmtScore(taskMax) %> оноо"><%= r.taskPct == null ? '—' : fmtScore(Math.round(r.taskPct * 10) / 10) + '%' %></td>
           <% if (examMax) { %><td class="num gs-exam-col" title="<%= fmtScore(r.examSum) %> / <%= fmtScore(examMax) %> оноо"><%= fmtScore(Math.round(r.examPct * 10) / 10) %>%</td><% } %>
           <td class="num"><strong data-final><%= r.pct == null ? '—' : fmtScore(Math.round(r.pct * 10) / 10) %></strong></td>
-          <td class="num nowrap"><span class="grade-letter <%= r.grade ? 'grade-' + r.grade.key : '' %>" data-letter title="<%= r.grade ? r.grade.label : '' %>"><%= r.grade ? r.grade.key : '—' %></span><% if (r.pending) { %> <span class="grade-cell grade-pending" title="<%= r.pending %> ажил дүгнээгүй">?</span><% } %></td>
+          <td class="num nowrap"><span class="grade-letter <%= r.grade ? 'grade-' + r.grade.key : '' %>" data-letter title="<%= r.grade ? r.grade.label : '' %>"><%= r.grade ? r.grade.key : '—' %></span><% if (r.pending) { const pc = r.cells.find(function (c) { return c.status === 'pending'; }); const pu = pc.task.type === 'exam' ? '/exams/' + pc.task._id + '/attempts/' + pc.sub._id : b + '/tasks/' + pc.task._id + (pc.task.type === 'quiz' ? '/submissions/' + pc.sub._id : '/grade?s=' + pc.sub._id); %> <a class="grade-cell grade-pending" href="<%= pu %>" title="<%= r.pending %> ажил дүгнээгүй — дарж дүгнэх">?</a><% } %></td>
           <td class="gs-bonus">
             <input type="number" name="b_<%= sid %>" value="<%= r.bonus || '' %>" step="0.5" placeholder="0" aria-label="<%= r.student.fullName %> — нэмэлт оноо" data-bonus data-base="<%= r.base == null ? '' : r.base %>">
             <input type="text" name="n_<%= sid %>" value="<%= r.bonusNote %>" maxlength="200" placeholder="тайлбар" aria-label="<%= r.student.fullName %> — тайлбар">
