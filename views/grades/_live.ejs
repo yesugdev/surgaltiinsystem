@@ -17,5 +17,17 @@
           tr.classList.add('is-changed');
         });
       });
+      // ⛶ Бүтэн дэлгэц: хүснэгтийг цонхыг дүүргэж харуулна (Esc — гарах)
+      var btn = document.querySelector('[data-gb-full]');
+      if (btn) {
+        var wrap = btn.closest('.gradebook-wrap');
+        var set = function (on) {
+          wrap.classList.toggle('is-full', on);
+          document.body.classList.toggle('gb-full-open', on);
+          btn.textContent = on ? '✕ Хаах (Esc)' : '⛶ Бүтэн дэлгэцээр';
+        };
+        btn.addEventListener('click', function () { set(!wrap.classList.contains('is-full')); });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && wrap.classList.contains('is-full')) set(false); });
+      }
     })();
   </script>

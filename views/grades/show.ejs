@@ -31,6 +31,7 @@
   <%- include('_stats') %>
 
   <form method="post" action="<%= b %>/bonus" class="card gradebook-wrap">
+    <div class="gb-tools"><button type="button" class="btn btn-sm" data-gb-full>⛶ Бүтэн дэлгэцээр</button><span class="muted small">Хүснэгтийг хажуу тийш гүйлгэж (Shift + хулганы дугуй) бүх баганыг харна.</span></div>
     <% if (classId) { %><input type="hidden" name="class" value="<%= classId %>"><% } %>
     <table class="table gradebook">
       <thead>
@@ -42,7 +43,7 @@
           <th class="num">Дүн</th>
           <th class="gs-bonus-h">➕ Нэмэлт оноо<div class="muted small">100 онооноос (хасах бол −)</div></th>
           <% columns.forEach(function (c) { %>
-            <th class="num <%= c.type === 'exam' ? 'gs-exam-col' : '' %>"><a href="<%= c.type === 'exam' ? '/exams/' + c._id + '/results' : '/lessons/' + c._id + '/grades' %>" title="<%= c.type === 'exam' ? 'Шалгалт' : 'Хичээл' %>: <%= c.title %>"><%= c.type === 'exam' ? '🧾' : '📘' %> <%= c.title.length > 18 ? c.title.slice(0, 17) + '…' : c.title %></a><div class="muted small"><%= c.type === 'exam' ? 'шалгалт' : c.taskCount + ' даалгавар' %> · <%= fmtScore(c.total) %></div></th>
+            <th class="num <%= c.type === 'exam' ? 'gs-exam-col' : '' %>"><a href="<%= c.type === 'exam' ? '/exams/' + c._id + '/results' : '/lessons/' + c._id + '/grades' %>" title="<%= c.type === 'exam' ? 'Шалгалт' : 'Хичээл' %>: <%= c.title %>"><span class="gb-title"><%= c.type === 'exam' ? '🧾' : '📘' %> <%= c.title %></span></a><div class="muted small"><%= c.type === 'exam' ? 'шалгалт' : c.taskCount + ' даалг.' %> · <%= fmtScore(c.total) %></div></th>
           <% }) %>
         </tr>
       </thead>
@@ -53,7 +54,7 @@
           <td class="num" title="<%= fmtScore(r.taskSum) %> / <%= fmtScore(r.taskMax) %> оноо"><%= r.taskPct == null ? '—' : pf(r.taskPct) + '%' %></td>
           <% if (weights.exam) { %><td class="num gs-exam-col" title="<%= fmtScore(r.examSum) %> / <%= fmtScore(r.examMax) %> оноо"><%= r.examPct == null ? '—' : pf(r.examPct) + '%' %></td><% } %>
           <td class="num"><strong data-final><%= pf(r.pct) %></strong></td>
-          <td class="num nowrap"><span class="grade-letter <%= r.grade ? 'grade-' + r.grade.key : '' %>" data-letter title="<%= r.grade ? r.grade.label : '' %>"><%= r.grade ? r.grade.key : '—' %></span><% if (r.pending) { %> <span class="grade-cell grade-pending" title="<%= r.pending %> ажил дүгнээгүй">?</span><% } %></td>
+          <td class="num nowrap"><span class="grade-letter <%= r.grade ? 'grade-' + r.grade.key : '' %>" data-letter title="<%= r.grade ? r.grade.label : '' %>"><%= r.grade ? r.grade.key : '—' %></span><% if (r.pending) { %> <a class="grade-cell grade-pending" href="<%= r.pendingUrl %>" title="<%= r.pending %> ажил дүгнээгүй — дарж дүгнэх">?</a><% } %></td>
           <td class="gs-bonus">
             <input type="number" name="b_<%= sid %>" value="<%= r.bonus || '' %>" step="0.5" placeholder="0" aria-label="<%= r.student.fullName %> — нэмэлт оноо" data-bonus data-base="<%= r.base == null ? '' : r.base %>">
             <input type="text" name="n_<%= sid %>" value="<%= r.bonusNote %>" maxlength="200" placeholder="тайлбар" aria-label="<%= r.student.fullName %> — тайлбар">
@@ -64,7 +65,7 @@
               <% } else if (c.task.type === 'exam' && c.sub) { %>
                 <a href="/exams/<%= c.task._id %>/attempts/<%= c.sub._id %>" class="grade-cell grade-<%= c.status %>"><%= c.status === 'graded' ? fmtScore(c.sub.score) : '?' %></a>
               <% } else if (c.sub && c.sub.done) { %>
-                <a href="/lessons/<%= c.task._id %>/grades" class="grade-cell grade-<%= c.status %>" title="<%= c.sub.done %> / <%= c.task.taskCount %> илгээсэн<%= c.sub.pending ? ', ' + c.sub.pending + ' дүгнээгүй' : '' %>"><%= fmtScore(c.sub.score) %><%= c.sub.pending ? '?' : '' %></a>
+                <a href="<%= c.url %>" class="grade-cell grade-<%= c.status %>" title="<%= c.sub.done %> / <%= c.task.taskCount %> илгээсэн<%= c.sub.pending ? ', ' + c.sub.pending + ' дүгнээгүй — дарж дүгнэх' : '' %>"><%= fmtScore(c.sub.score) %><%= c.sub.pending ? '?' : '' %></a>
               <% } else { %><span class="muted">—</span><% } %>
             </td>
           <% }) %>

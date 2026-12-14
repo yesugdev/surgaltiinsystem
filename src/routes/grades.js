@@ -55,7 +55,7 @@ async function buildReport(user, subject, config, classId) {
   const ids = students.map((s) => s._id);
 
   const [subs, attempts, bonuses] = await Promise.all([
-    lessons.length && ids.length ? Submission.find({ lesson: { $in: lessons.map((l) => l._id) }, student: { $in: ids } }).select('lesson taskId student score needsReview submittedAt').lean() : [],
+    lessons.length && ids.length ? Submission.find({ lesson: { $in: lessons.map((l) => l._id) }, student: { $in: ids } }).select('_id lesson taskId student score needsReview submittedAt').lean() : [],
     exams.length && ids.length ? Attempt.find({ exam: { $in: exams.map((e) => e._id) }, student: { $in: ids }, submittedAt: { $ne: null } }).select('exam student score needsReview submittedAt').lean() : [],
     SubjectBonus.find({ subject: subject._id, student: { $in: ids } }).lean(),
   ]);
@@ -65,12 +65,18 @@ async function buildReport(user, subject, config, classId) {
     ...lessons.map((l) => ({ _id: l._id, title: l.title, type: 'lesson', total: l.tasks.reduce((s, t) => s + taskTotal(t), 0), taskCount: l.tasks.length, classIds: l.classIds.map(String) })),
     ...exams.map((e) => ({ _id: e._id, title: e.title, type: 'exam', total: examTotal(e), classIds: e.classIds.map(String) })),
   ];
-  const lessonAgg = new Map(); // student:lesson → { score, done, pending }
+  // Дүгнэх хуудасны холбоос: даалгавар → /grade?s=, тест (гараар шалгах) → /submissions/
+  const taskType = new Map(lessons.flatMap((l) => l.tasks.map((t) => [String(t._id), t.type])));
+  const gradeUrl = (s) => `/lessons/${s.lesson}/tasks/${s.taskId}` + (taskType.get(String(s.taskId)) === 'quiz' ? '/submissions/' + s._id : '/grade?s=' + s._id);
+  const lessonAgg = new Map(); // student:lesson → { score, done, pending, pendingUrl }
   for (const s of subs) {
     const k = String(s.student) + ':' + String(s.lesson);
     const a = lessonAgg.get(k) || { score: 0, done: 0, pending: 0 };
     if (s.submittedAt) a.done++;
-    if (s.submittedAt && (s.score == null || s.needsReview)) a.pending++;
+    if (s.submittedAt && (s.score == null || s.needsReview)) {
+      a.pending++;
+      if (!a.pendingUrl) a.pendingUrl = gradeUrl(s);
+    }
     if (s.score != null) a.score += s.score;
     lessonAgg.set(k, a);
   }
@@ -89,14 +95,14 @@ async function buildReport(user, subject, config, classId) {
         taskMax += c.total;
         if (a) { taskSum += a.score; pending += a.pending; }
         const status = !a || !a.done ? 'none' : a.pending ? 'pending' : 'graded';
-        return { task: c, status, sub: a ? { score: a.score, done: a.done, pending: a.pending } : null };
+        return { task: c, status, sub: a ? { score: a.score, done: a.done, pending: a.pending } : null, url: a?.pendingUrl || '/lessons/' + c._id + '/grades' };
       }
       const at = attemptMap.get(String(st._id) + ':' + String(c._id));
       examMax += c.total;
       if (at && at.score != null) examSum += at.score;
       const status = !at ? 'none' : at.score == null || at.needsReview ? 'pending' : 'graded';
       if (status === 'pending') pending++;
-      return { task: c, status, sub: at || null };
+      return { task: c, status, sub: at || null, url: at ? '/exams/' + c._id + '/attempts/' + at._id : null };
     });
     const weights = weightsFor(taskMax, examMax, ew);
     const taskPct = taskMax ? Math.min(100, (taskSum / taskMax) * 100) : null;
@@ -105,7 +111,8 @@ async function buildReport(user, subject, config, classId) {
     const b = bonusMap.get(String(st._id));
     const bonus = b ? b.points : 0;
     const pct = base == null ? null : Math.max(0, Math.min(100, base + bonus));
-    return { student: st, cells, taskSum, taskMax, examSum, examMax, taskPct, examPct, weights, base, pending, bonus, bonusNote: b?.note || '', pct, grade: letterFor(pct) };
+    const firstPending = cells.find((c) => c.status === 'pending');
+    return { student: st, cells, pendingUrl: firstPending ? firstPending.url : null, taskSum, taskMax, examSum, examMax, taskPct, examPct, weights, base, pending, bonus, bonusNote: b?.note || '', pct, grade: letterFor(pct) };
   });
 
   // Ангийн баганын дундаж: оноогдоогүй (na) нүдийг тооцохгүй
@@ -136,7 +143,7 @@ router.get('/:sid', loadSubject, async (req, res) => {
   const countMap = new Map(counts.map((c) => [String(c._id), c.n]));
   const chosen = new Set((req.config.examIds || []).map(String));
   const examOptions = report.allExams.map((e) => ({ ...e, maxScore: examTotal(e), attempts: countMap.get(String(e._id)) || 0, counted: chosen.has(String(e._id)) }));
-  res.render('grades/show', { title: 'Нэгдсэн дүн · ' + req.subject.name, subject: req.subject, classId, examOptions, ...report, GRADE_SCALE, PASS_MIN });
+  res.render('grades/show', { wide: true, title: 'Нэгдсэн дүн · ' + req.subject.name, subject: req.subject, classId, examOptions, ...report, GRADE_SCALE, PASS_MIN });
 });
 
 const back = (req) => '/grades/' + req.subject._id + (isId(req.body.class) ? '?class=' + req.body.class : '');
