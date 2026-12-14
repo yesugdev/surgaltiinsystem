@@ -25,11 +25,31 @@ async function loadUser(req, res, next) {
       // Програмчлалын суурь: ангид нь дор хаяж нэг хичээл нээгдсэн сурагч, мэдээлэл зүйн багш
       user.basicsAccess = await basicsAccess(user);
       res.locals.canBasics = user.basicsAccess;
+      // 🪙 Цэсний зоосны үлдэгдэл — сурагчид; 1 минут сессэд хадгална (худалдан авалтын дараа шинэчлэгдэнэ)
+      if (user.role === 'student') res.locals.coinBalance = await coinBalance(req, user);
     } else {
       delete req.session.userId;
     }
   }
   next();
+}
+
+const COIN_TTL = 60 * 1000;
+async function coinBalance(req, user) {
+  const c = req.session.coins;
+  if (c && c.at > Date.now() - COIN_TTL && c.spent === (user.coinsSpent || 0)) return c.balance;
+  try {
+    const { balance } = await require('../contests').wallet(user);
+    req.session.coins = { balance, spent: user.coinsSpent || 0, at: Date.now() };
+    return balance;
+  } catch (e) {
+    return c ? c.balance : null;
+  }
+}
+
+/** Зоос олгосон/зарцуулсан даруйд цэсний үлдэгдлийг дахин тооцуулна */
+function refreshCoins(req) {
+  if (req.session) delete req.session.coins;
 }
 
 function flash(req, type, message) {
@@ -56,4 +76,4 @@ function homeFor(role) {
   return '/learn'; // сурагч: хамгийн түрүүнд хичээл
 }
 
-module.exports = { loadUser, flash, requireRole, homeFor };
+module.exports = { loadUser, flash, requireRole, homeFor, refreshCoins };

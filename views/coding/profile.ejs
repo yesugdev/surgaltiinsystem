@@ -1,20 +1,20 @@
 <%- include('../partials/header') %>
-<a href="/coding" class="back">← Өрсөлдөөнт Coding</a>
+<a href="/profile" class="back">← Миний профайл</a> <a href="/shop" class="back">🛒 Дэлгүүр</a>
 
-<section class="profile-hero tier-<%= tier.key %>">
+<section class="profile-hero tier-<%= locals.showTier ? tier.key : 'none' %>">
   <div class="profile-preview">
     <%- include('_avatar', { look: look, initials: initials, size: 'xl', animate: true }) %>
     <div>
       <h1 class="<%= look.color ? 'name-' + look.color : '' %>"><%= user.fullName %></h1>
-      <span class="tier-badge"><%= tier.icon %> <%= tier.name %> · <%= tier.points %> ranking</span>
+      <% if (locals.showTier) { %><span class="tier-badge"><%= tier.icon %> <%= tier.name %> · <%= tier.points %> ranking</span><% } %>
       <span class="tier-badge">🪙 <%= wallet.balance %> зоос</span>
       <%- include('_title', { look: look }) %>
     </div>
   </div>
-  <p class="muted small">Энд таны эзэмшдэг аватар, өнгө, хүрээ, badge харагдана. Бусад сурагч таны <a href="/profile/<%= user._id %>?view=public">👤 профайлыг</a> харж чадна. <a href="/profile#photo">📷 Өөрийн зураг</a>.<% if (lockedCount) { %> Дахиад <%= lockedCount %> зүйлийг <a href="/coding/shop">🛒 дэлгүүрээс</a> зоосоор аваарай!<% } %></p>
+  <p class="muted small">Энд таны эзэмшдэг аватар, өнгө, хүрээ, badge харагдана. Бусад сурагч таны <a href="/profile/<%= user._id %>?view=public">👤 профайлыг</a> харж чадна. <a href="/profile#photo">📷 Өөрийн зураг</a>.<% if (lockedCount) { %> Дахиад <%= lockedCount %> зүйлийг <a href="/shop">🛒 дэлгүүрээс</a> зоосоор аваарай!<% } %></p>
 </section>
 
-<form method="post" action="/coding/profile" class="form">
+<form method="post" action="/shop/style" class="form">
   <section class="card">
     <h2>Аватар</h2>
     <div class="cosmetic-grid">
@@ -35,7 +35,7 @@
           <% } %>
         </label>
       <% }) %>
-      <a class="cosmetic cosmetic-shop" href="/coding/shop"><span class="cosmetic-face">🛒</span><small>Дэлгүүр</small></a>
+      <a class="cosmetic cosmetic-shop" href="/shop"><span class="cosmetic-face">🛒</span><small>Дэлгүүр</small></a>
     </div>
   </section>
 
@@ -63,7 +63,7 @@
           <small><%= t.name %></small>
         </label>
       <% }) %>
-      <a class="cosmetic cosmetic-shop" href="/coding/shop"><span class="cosmetic-face">🛒</span><small>Дэлгүүр</small></a>
+      <a class="cosmetic cosmetic-shop" href="/shop"><span class="cosmetic-face">🛒</span><small>Дэлгүүр</small></a>
     </div>
   </section>
 
@@ -78,12 +78,12 @@
           <small><%= fr.icon %> <%= fr.name %></small>
         </label>
       <% }) %>
-      <a class="cosmetic cosmetic-shop" href="/coding/shop"><span class="cosmetic-face">🛒</span><small>Дэлгүүр</small></a>
+      <a class="cosmetic cosmetic-shop" href="/shop"><span class="cosmetic-face">🛒</span><small>Дэлгүүр</small></a>
     </div>
   </section>
 
   <div class="btn-group sticky-actions">
-    <a class="btn btn-ghost" href="/coding">Буцах</a>
+    <a class="btn btn-ghost" href="/profile">Буцах</a>
     <button class="btn btn-primary">Хадгалах</button>
   </div>
 </form>

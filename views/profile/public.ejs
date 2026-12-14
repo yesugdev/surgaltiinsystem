@@ -28,7 +28,7 @@
       <% if (own) { %>
         <div class="pp2-actions">
           <a class="btn btn-sm" href="/profile#photo">📷 Зураг</a>
-          <% if (locals.canCoding) { %><a class="btn btn-sm" href="/coding/profile">🎨 Чимэглэл</a> <a class="btn btn-sm" href="/coding/shop">🛒 Дэлгүүр</a><% } %>
+          <% if (user && user.role === 'student') { %><a class="btn btn-sm" href="/shop/style">🎨 Чимэглэл</a> <a class="btn btn-sm" href="/shop">🛒 Дэлгүүр</a><% } %>
         </div>
       <% } else if (isStaff) { %>
         <div class="pp2-actions">
