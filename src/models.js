@@ -446,7 +446,31 @@ const gradeBonusSchema = new Schema(
 );
 gradeBonusSchema.index({ lesson: 1, student: 1 }, { unique: true });
 
+// Хичээлийн төрлийн (жишээ нь «Мэдээлэл зүй 6») нэгдсэн дүнгийн тохиргоо: тооцох шалгалт, жин
+const subjectGradeSchema = new Schema(
+  {
+    subject: { type: Types.ObjectId, ref: 'Subject', required: true, unique: true },
+    examIds: { type: [{ type: Types.ObjectId, ref: 'Exam' }], default: [] },
+    examWeight: { type: Number, default: 30, min: 0, max: 100 },
+  },
+  { timestamps: true }
+);
+// Нэгдсэн дүнд багшийн нэмэлт оноо (100 онооны системээр)
+const subjectBonusSchema = new Schema(
+  {
+    subject: { type: Types.ObjectId, ref: 'Subject', required: true },
+    student: { type: Types.ObjectId, ref: 'User', required: true, index: true },
+    points: { type: Number, required: true },
+    note: { type: String, default: '', trim: true, maxlength: 200 },
+    by: { type: Types.ObjectId, ref: 'User', default: null },
+  },
+  { timestamps: true }
+);
+subjectBonusSchema.index({ subject: 1, student: 1 }, { unique: true });
+
 module.exports = {
+  SubjectGrade: mongoose.model('SubjectGrade', subjectGradeSchema),
+  SubjectBonus: mongoose.model('SubjectBonus', subjectBonusSchema),
   GradeBonus: mongoose.model('GradeBonus', gradeBonusSchema),
   ProfilePhoto: mongoose.model('ProfilePhoto', profilePhotoSchema),
   TypingResult: mongoose.model('TypingResult', typingResultSchema),

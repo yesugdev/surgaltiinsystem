@@ -6,63 +6,17 @@
     <h1>Дүнгийн хүснэгт</h1>
     <% const nEx = tasks.filter(function (t) { return t.type === 'exam'; }).length; %><p class="muted"><%= rows.length %> сурагч · <%= tasks.length - nEx %> даалгавар<% if (nEx) { %> · <%= nEx %> шалгалт<% } %> · дүн: даалгавар <%= weights.task %>%<% if (weights.exam) { %> + шалгалт <%= weights.exam %>%<% } %></p>
   </div>
-  <a class="btn btn-primary" href="<%= b %>/grades.csv">Excel (CSV) татах</a>
+  <span><% if (lesson.subject) { %><a class="btn" href="/grades/<%= lesson.subject %>">🧮 Нэгдсэн дүн</a> <% } %><a class="btn btn-primary" href="<%= b %>/grades.csv">Excel (CSV) татах</a></span>
 </div>
 
-<%# ---------- Дүнд тооцох шалгалт ---------- %>
-<details class="card gs-exams" <%= examOptions.some(function (e) { return e.counted; }) ? '' : 'open' %>>
-  <summary><strong>🧾 Дүнд тооцох шалгалт</strong>
-    <span class="muted small">— <%= examOptions.filter(function (e) { return e.counted; }).length %> / <%= examOptions.length %> сонгосон<% const on = examOptions.filter(function (e) { return e.counted; }); if (on.length) { %>: <%= on.map(function (e) { return e.title; }).join(', ') %><% } %></span>
-  </summary>
-  <% if (!examOptions.length) { %>
-    <p class="muted small">Энэ хичээлийн ангид оноогдсон, ижил төрлийн шалгалт алга. Шалгалт үүсгэхдээ энэ ангийг сонгоорой.</p>
-  <% } else { %>
-    <form method="post" action="<%= b %>/grades/exams">
-      <p class="muted small">Сонгосон шалгалтуудын нийт хувь эцсийн дүнгийн <strong><%= examWeight %>%</strong>, даалгаврууд <strong><%= 100 - examWeight %>%</strong>-ийг эзэлнэ. Сонгоогүй шалгалт дүнд тооцогдохгүй. Шалгалт өгөөгүй сурагчид 0 оноо.</p>
-      <div class="gs-exam-list">
-        <% examOptions.forEach(function (e) { %>
-          <label class="gs-exam-opt <%= e.counted ? 'is-on' : '' %>">
-            <input type="checkbox" name="exam" value="<%= e._id %>" <%= e.counted ? 'checked' : '' %>>
-            <span>
-              <strong><%= e.title %></strong>
-              <span class="muted small"><%= fmtScore(e.maxScore) %> оноо · <%= e.attempts %> өгсөн<% if (e.startAt) { %> · <%= fmtDate(e.startAt) %><% } %><% if (!e.published) { %> · <em>нийтлээгүй</em><% } %></span>
-            </span>
-          </label>
-        <% }) %>
-      </div>
-      <div class="gs-weight">
-        <label>Шалгалтын жин <input type="number" name="examWeight" value="<%= examWeight %>" min="0" max="100" step="1" required> %</label>
-        <span class="muted small">даалгавар = 100 − шалгалт. Даалгавар эсвэл шалгалтын аль нэг нь л байвал тэр нь 100%.</span>
-      </div>
-      <button class="btn btn-primary btn-sm">Хадгалах</button>
-    </form>
-  <% } %>
-</details>
+<%- include('../grades/_exam-picker', { action: b + '/grades/exams', hidden: {}, emptyText: 'Энэ хичээлийн ангид оноогдсон, ижил төрлийн шалгалт алга. Шалгалт үүсгэхдээ энэ ангийг сонгоорой.', taskWord: 'даалгаврууд' }) %>
 
 <% if (!tasks.length) { %>
   <div class="card empty"><p class="muted">Хичээлд даалгавар, дүнд тооцох шалгалт алга байна.</p></div>
 <% } else if (!rows.length) { %>
   <div class="card empty"><p class="muted">Хичээлд оноогдсон ангид сурагч алга байна.</p></div>
 <% } else { %>
-  <%# ---------- Статистик ---------- %>
-  <section class="gs-stats">
-    <div class="card gs-stat"><span class="muted small">Дундаж</span><strong><%= pctFmt(stats.avgPct) %></strong><span class="muted small">даалгавар <%= weights.task %>% · шалгалт <%= weights.exam %>%</span></div>
-    <div class="card gs-stat"><span class="muted small">Тэнцсэн (≥<%= PASS_MIN %>%)</span><strong><%= stats.passed %> / <%= stats.count %></strong><span class="muted small"><%= stats.count ? Math.round(stats.passed / stats.count * 100) : 0 %>%</span></div>
-    <div class="card gs-stat"><span class="muted small">Хамгийн өндөр / бага</span><strong><%= pctFmt(stats.maxPct) %></strong><span class="muted small">хамгийн бага <%= pctFmt(stats.minPct) %></span></div>
-    <div class="card gs-stat <%= stats.pending ? 'gs-warn' : '' %>"><span class="muted small">Дүгнээгүй ажил</span><strong><%= stats.pending %></strong><span class="muted small"><%= stats.pending ? 'дүн эцсийн биш' : 'бүгд дүгнэгдсэн ✓' %></span></div>
-    <div class="card gs-dist">
-      <span class="muted small">Дүнгийн тархалт</span>
-      <div class="gs-bars">
-        <% const maxN = Math.max(1, ...stats.dist.map(function (d) { return d.n; })); stats.dist.forEach(function (d) { %>
-          <div class="gs-bar" title="<%= d.key %> — <%= d.label %> (<%= d.min %>%+): <%= d.n %> сурагч">
-            <span class="gs-bar-n"><%= d.n %></span>
-            <span class="gs-track"><span class="gs-bar-fill grade-<%= d.key %>" style="height: <%= Math.round(d.n / maxN * 100) %>%"></span></span>
-            <span class="gs-bar-k"><%= d.key %></span>
-          </div>
-        <% }) %>
-      </div>
-    </div>
-  </section>
+  <%- include('../grades/_stats') %>
 
   <form method="post" action="<%= b %>/grades/bonus" class="card gradebook-wrap">
     <table class="table gradebook">
@@ -123,25 +77,6 @@
     </div>
     <p class="muted small"><span class="grade-cell grade-pending">?</span> — илгээсэн, дүгнээгүй · <span class="muted">—</span> — илгээгээгүй (0 оноо)</p>
   </form>
-  <script>
-    // Нэмэлт оноо бичих үед эцсийн оноо, хувь, дүнг шууд шинэчилнэ (хадгалахаас өмнө урьдчилан харах)
-    (function () {
-      var SCALE = <%- JSON.stringify(GRADE_SCALE.map(function (g) { return [g.key, g.min, g.label]; })) %>;
-      var round = function (v) { return Math.round(v * 10) / 10; };
-      document.querySelectorAll('[data-bonus]').forEach(function (inp) {
-        inp.addEventListener('input', function () {
-          var tr = inp.closest('tr');
-          var bonus = Number(String(inp.value).replace(',', '.')) || 0;
-          if (inp.dataset.base === '') return;
-          var pct = Math.max(0, Math.min(100, Number(inp.dataset.base) + bonus));
-          tr.querySelector('[data-final]').textContent = round(pct);
-          var g = SCALE.find(function (s) { return pct >= s[1]; }) || SCALE[SCALE.length - 1];
-          var el = tr.querySelector('[data-letter]');
-          el.textContent = g[0]; el.title = g[2]; el.className = 'grade-letter grade-' + g[0];
-          tr.classList.add('is-changed');
-        });
-      });
-    })();
-  </script>
+  <%- include('../grades/_live') %>
 <% } %>
 <%- include('../partials/footer') %>

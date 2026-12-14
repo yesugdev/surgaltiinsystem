@@ -1,0 +1,21 @@
+<%# Нэмэлт оноо бичих үед эцсийн оноо, дүнг шууд шинэчилнэ: GRADE_SCALE %>
+  <script>
+    // Нэмэлт оноо бичих үед эцсийн оноо, хувь, дүнг шууд шинэчилнэ (хадгалахаас өмнө урьдчилан харах)
+    (function () {
+      var SCALE = <%- JSON.stringify(GRADE_SCALE.map(function (g) { return [g.key, g.min, g.label]; })) %>;
+      var round = function (v) { return Math.round(v * 10) / 10; };
+      document.querySelectorAll('[data-bonus]').forEach(function (inp) {
+        inp.addEventListener('input', function () {
+          var tr = inp.closest('tr');
+          var bonus = Number(String(inp.value).replace(',', '.')) || 0;
+          if (inp.dataset.base === '') return;
+          var pct = Math.max(0, Math.min(100, Number(inp.dataset.base) + bonus));
+          tr.querySelector('[data-final]').textContent = round(pct);
+          var g = SCALE.find(function (s) { return pct >= s[1]; }) || SCALE[SCALE.length - 1];
+          var el = tr.querySelector('[data-letter]');
+          el.textContent = g[0]; el.title = g[2]; el.className = 'grade-letter grade-' + g[0];
+          tr.classList.add('is-changed');
+        });
+      });
+    })();
+  </script>

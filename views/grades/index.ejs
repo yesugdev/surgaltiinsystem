@@ -1,0 +1,27 @@
+<%- include('../partials/header') %>
+<div class="page-head">
+  <div>
+    <h1>🧮 Нэгдсэн дүн</h1>
+    <p class="muted">Хичээлийн төрлөө сонгоно уу. Тухайн төрлийн бүх нийтлэгдсэн хичээлийн даалгавар, тест болон сонгосон шалгалтаас эцсийн дүн автоматаар бодогдоно.</p>
+  </div>
+</div>
+<% if (!groups.length) { %>
+  <div class="card empty"><p class="muted">Танд хичээлийн төрөл оноогоогүй байна.</p></div>
+<% } else { %>
+  <div class="gr-groups">
+    <% groups.forEach(function (g) { %>
+      <section class="card gr-group">
+        <h2><%= g.name %></h2>
+        <div class="gr-items">
+          <% g.items.forEach(function (i) { %>
+            <a class="gr-item <%= i.count ? '' : 'is-empty' %>" href="/grades/<%= i.id %>">
+              <strong><%= i.name %></strong>
+              <span class="muted small"><%= i.count ? i.count + ' хичээл' : 'хичээлгүй' %></span>
+            </a>
+          <% }) %>
+        </div>
+      </section>
+    <% }) %>
+  </div>
+<% } %>
+<%- include('../partials/footer') %>
