@@ -1857,3 +1857,15 @@ form.inline { display: inline; }
 .gs-weight { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 12px; }
 .gs-weight label { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
 .gs-weight input { width: 72px; text-align: right; }
+
+/* ---------- 🧮 Нэгдсэн дүн ---------- */
+.gr-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+.gr-group h2 { margin: 0 0 10px; font-size: 1.1rem; }
+.gr-items { display: flex; flex-wrap: wrap; gap: 8px; }
+.gr-item { display: flex; flex-direction: column; padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px; color: var(--text); min-width: 130px; }
+.gr-item:hover { text-decoration: none; border-color: var(--primary); background: var(--primary-soft); }
+.gr-item.is-empty { opacity: 0.6; }
+.gr-classes { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.gr-classes a { padding: 6px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-weight: 500; }
+.gr-classes a:hover { text-decoration: none; border-color: var(--primary); }
+.gr-classes a.active { background: var(--primary); border-color: var(--primary); color: #fff; }

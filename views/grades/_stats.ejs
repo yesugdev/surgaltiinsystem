@@ -1,0 +1,20 @@
+<%# Дүнгийн статистик: stats, weights, PASS_MIN %>
+<% const pctFmt = function (v) { return v == null ? '—' : fmtScore(Math.round(v * 10) / 10) + '%'; }; %>
+  <section class="gs-stats">
+    <div class="card gs-stat"><span class="muted small">Дундаж</span><strong><%= pctFmt(stats.avgPct) %></strong><span class="muted small">даалгавар <%= weights.task %>% · шалгалт <%= weights.exam %>%</span></div>
+    <div class="card gs-stat"><span class="muted small">Тэнцсэн (≥<%= PASS_MIN %>%)</span><strong><%= stats.passed %> / <%= stats.count %></strong><span class="muted small"><%= stats.count ? Math.round(stats.passed / stats.count * 100) : 0 %>%</span></div>
+    <div class="card gs-stat"><span class="muted small">Хамгийн өндөр / бага</span><strong><%= pctFmt(stats.maxPct) %></strong><span class="muted small">хамгийн бага <%= pctFmt(stats.minPct) %></span></div>
+    <div class="card gs-stat <%= stats.pending ? 'gs-warn' : '' %>"><span class="muted small">Дүгнээгүй ажил</span><strong><%= stats.pending %></strong><span class="muted small"><%= stats.pending ? 'дүн эцсийн биш' : 'бүгд дүгнэгдсэн ✓' %></span></div>
+    <div class="card gs-dist">
+      <span class="muted small">Дүнгийн тархалт</span>
+      <div class="gs-bars">
+        <% const maxN = Math.max(1, ...stats.dist.map(function (d) { return d.n; })); stats.dist.forEach(function (d) { %>
+          <div class="gs-bar" title="<%= d.key %> — <%= d.label %> (<%= d.min %>%+): <%= d.n %> сурагч">
+            <span class="gs-bar-n"><%= d.n %></span>
+            <span class="gs-track"><span class="gs-bar-fill grade-<%= d.key %>" style="height: <%= Math.round(d.n / maxN * 100) %>%"></span></span>
+            <span class="gs-bar-k"><%= d.key %></span>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+  </section>

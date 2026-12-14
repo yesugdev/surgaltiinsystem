@@ -1,0 +1,30 @@
+<%# Дүнд тооцох шалгалт сонгох: examOptions, examWeight, action, hidden (нэмэлт талбар), emptyText, taskWord %>
+<details class="card gs-exams" <%= examOptions.some(function (e) { return e.counted; }) ? '' : 'open' %>>
+  <summary><strong>🧾 Дүнд тооцох шалгалт</strong>
+    <span class="muted small">— <%= examOptions.filter(function (e) { return e.counted; }).length %> / <%= examOptions.length %> сонгосон<% const on = examOptions.filter(function (e) { return e.counted; }); if (on.length) { %>: <%= on.map(function (e) { return e.title; }).join(', ') %><% } %></span>
+  </summary>
+  <% if (!examOptions.length) { %>
+    <p class="muted small"><%= emptyText %></p>
+  <% } else { %>
+    <form method="post" action="<%= action %>">
+      <% Object.keys(hidden).forEach(function (k) { %><input type="hidden" name="<%= k %>" value="<%= hidden[k] %>"><% }) %>
+      <p class="muted small">Сонгосон шалгалтуудын нийт хувь эцсийн дүнгийн <strong><%= examWeight %>%</strong>, <%= taskWord %> <strong><%= 100 - examWeight %>%</strong>-ийг эзэлнэ. Сонгоогүй шалгалт дүнд тооцогдохгүй. Шалгалт өгөөгүй сурагчид 0 оноо.</p>
+      <div class="gs-exam-list">
+        <% examOptions.forEach(function (e) { %>
+          <label class="gs-exam-opt <%= e.counted ? 'is-on' : '' %>">
+            <input type="checkbox" name="exam" value="<%= e._id %>" <%= e.counted ? 'checked' : '' %>>
+            <span>
+              <strong><%= e.title %></strong>
+              <span class="muted small"><%= fmtScore(e.maxScore) %> оноо · <%= e.attempts %> өгсөн<% if (e.startAt) { %> · <%= fmtDate(e.startAt) %><% } %><% if (!e.published) { %> · <em>нийтлээгүй</em><% } %></span>
+            </span>
+          </label>
+        <% }) %>
+      </div>
+      <div class="gs-weight">
+        <label>Шалгалтын жин <input type="number" name="examWeight" value="<%= examWeight %>" min="0" max="100" step="1" required> %</label>
+        <span class="muted small">даалгавар = 100 − шалгалт. Даалгавар эсвэл шалгалтын аль нэг нь л байвал тэр нь 100%.</span>
+      </div>
+      <button class="btn btn-primary btn-sm">Хадгалах</button>
+    </form>
+  <% } %>
+</details>
