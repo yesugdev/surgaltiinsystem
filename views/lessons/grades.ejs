@@ -1,5 +1,5 @@
 <%- include('../partials/header') %>
-<% const b = '/lessons/' + lesson._id; %>
+<% const b = '/lessons/' + lesson._id; const pctFmt = function (v) { return v == null ? '—' : fmtScore(Math.round(v * 10) / 10) + '%'; }; %>
 <div class="page-head">
   <div>
     <a href="<%= b %>" class="back">← <%= lesson.title %></a>
@@ -14,7 +14,27 @@
 <% } else if (!rows.length) { %>
   <div class="card empty"><p class="muted">Хичээлд оноогдсон ангид сурагч алга байна.</p></div>
 <% } else { %>
-  <section class="card gradebook-wrap">
+  <%# ---------- Статистик ---------- %>
+  <section class="gs-stats">
+    <div class="card gs-stat"><span class="muted small">Дундаж</span><strong><%= pctFmt(stats.avgPct) %></strong><span class="muted small"><%= fmtScore(Math.round((stats.avgFinal || 0) * 10) / 10) %> / <%= fmtScore(maxTotal) %> оноо</span></div>
+    <div class="card gs-stat"><span class="muted small">Тэнцсэн (≥<%= PASS_MIN %>%)</span><strong><%= stats.passed %> / <%= stats.count %></strong><span class="muted small"><%= stats.count ? Math.round(stats.passed / stats.count * 100) : 0 %>%</span></div>
+    <div class="card gs-stat"><span class="muted small">Хамгийн өндөр / бага</span><strong><%= pctFmt(stats.maxPct) %></strong><span class="muted small">хамгийн бага <%= pctFmt(stats.minPct) %></span></div>
+    <div class="card gs-stat <%= stats.pending ? 'gs-warn' : '' %>"><span class="muted small">Дүгнээгүй ажил</span><strong><%= stats.pending %></strong><span class="muted small"><%= stats.pending ? 'дүн эцсийн биш' : 'бүгд дүгнэгдсэн ✓' %></span></div>
+    <div class="card gs-dist">
+      <span class="muted small">Дүнгийн тархалт</span>
+      <div class="gs-bars">
+        <% const maxN = Math.max(1, ...stats.dist.map(function (d) { return d.n; })); stats.dist.forEach(function (d) { %>
+          <div class="gs-bar" title="<%= d.key %> — <%= d.label %> (<%= d.min %>%+): <%= d.n %> сурагч">
+            <span class="gs-bar-n"><%= d.n %></span>
+            <span class="gs-track"><span class="gs-bar-fill grade-<%= d.key %>" style="height: <%= Math.round(d.n / maxN * 100) %>%"></span></span>
+            <span class="gs-bar-k"><%= d.key %></span>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+  </section>
+
+  <form method="post" action="<%= b %>/grades/bonus" class="card gradebook-wrap">
     <table class="table gradebook">
       <thead>
         <tr>
@@ -22,12 +42,15 @@
           <% tasks.forEach(function (t) { %>
             <th class="num"><a href="<%= b %>/tasks/<%= t._id %>" title="<%= t.title %>"><%= t.type === 'quiz' ? '📝' : '📎' %> <%= t.title.length > 18 ? t.title.slice(0, 17) + '…' : t.title %></a><div class="muted small"><%= fmtScore(t.total) %></div></th>
           <% }) %>
-          <th class="num">Нийт</th>
+          <th class="num">Нийлбэр</th>
+          <th class="gs-bonus-h">➕ Нэмэлт оноо<div class="muted small">багш өгнө (хасах бол −)</div></th>
+          <th class="num">Эцсийн</th>
           <th class="num">%</th>
+          <th class="num">Дүн</th>
         </tr>
       </thead>
       <tbody>
-      <% rows.forEach(function (r) { %>
+      <% rows.forEach(function (r) { const sid = String(r.student._id); %>
         <tr>
           <td><a href="/profile/<%= r.student._id %>"><%= r.student.fullName %></a> <div class="muted small"><%= r.student.className %></div></td>
           <% r.cells.forEach(function (c) { %>
@@ -39,13 +62,59 @@
               <% } else { %><span class="muted">—</span><% } %>
             </td>
           <% }) %>
-          <td class="num"><strong><%= fmtScore(r.sum) %></strong></td>
-          <td class="num"><%= r.pct == null ? '' : fmtScore(r.pct) %></td>
+          <td class="num"><%= fmtScore(r.sum) %></td>
+          <td class="gs-bonus">
+            <input type="number" name="b_<%= sid %>" value="<%= r.bonus || '' %>" step="0.5" placeholder="0" aria-label="<%= r.student.fullName %> — нэмэлт оноо" data-bonus data-sum="<%= r.sum %>">
+            <input type="text" name="n_<%= sid %>" value="<%= r.bonusNote %>" maxlength="200" placeholder="тайлбар" aria-label="<%= r.student.fullName %> — тайлбар">
+          </td>
+          <td class="num"><strong data-final><%= fmtScore(r.final) %></strong></td>
+          <td class="num" data-pct><%= r.pct == null ? '' : fmtScore(Math.round(r.pct * 10) / 10) %></td>
+          <td class="num nowrap"><span class="grade-letter <%= r.grade ? 'grade-' + r.grade.key : '' %>" data-letter title="<%= r.grade ? r.grade.label : '' %>"><%= r.grade ? r.grade.key : '—' %></span><% if (r.pending) { %> <span class="grade-cell grade-pending" title="<%= r.pending %> ажил дүгнээгүй">?</span><% } %></td>
         </tr>
       <% }) %>
       </tbody>
+      <tfoot>
+        <tr>
+          <td><strong>Дундаж</strong></td>
+          <% stats.taskAvg.forEach(function (a) { %>
+            <td class="num muted small" title="<%= a.n %> дүгнэгдсэн"><%= a.avg == null ? '—' : fmtScore(Math.round(a.avg * 10) / 10) %><% if (a.pct != null) { %><div><%= Math.round(a.pct) %>%</div><% } %></td>
+          <% }) %>
+          <td colspan="3"></td>
+          <td class="num"><strong><%= stats.avgPct == null ? '' : fmtScore(Math.round(stats.avgPct * 10) / 10) %></strong></td>
+          <td></td>
+        </tr>
+      </tfoot>
     </table>
-    <p class="muted small"><span class="grade-cell grade-pending">?</span> — илгээсэн, дүгнээгүй · <span class="muted">—</span> — илгээгээгүй</p>
-  </section>
+    <div class="gs-save">
+      <button class="btn btn-primary">💾 Нэмэлт оноо хадгалах</button>
+      <span class="muted small">Дүн автоматаар бодогдоно: (даалгаврын нийлбэр + нэмэлт оноо) ÷ <%= fmtScore(maxTotal) %> · 100%-иас хэтрэхгүй.
+        <% GRADE_SCALE.forEach(function (g) { %><span class="grade-letter grade-<%= g.key %>"><%= g.key %></span> <%= g.min %>%+ <% }) %>
+      </span>
+    </div>
+    <p class="muted small"><span class="grade-cell grade-pending">?</span> — илгээсэн, дүгнээгүй · <span class="muted">—</span> — илгээгээгүй (0 оноо)</p>
+  </form>
+  <script>
+    // Нэмэлт оноо бичих үед эцсийн оноо, хувь, дүнг шууд шинэчилнэ (хадгалахаас өмнө урьдчилан харах)
+    (function () {
+      var MAX = <%= Number(maxTotal) || 0 %>;
+      var SCALE = <%- JSON.stringify(GRADE_SCALE.map(function (g) { return [g.key, g.min, g.label]; })) %>;
+      var round = function (v) { return Math.round(v * 10) / 10; };
+      document.querySelectorAll('[data-bonus]').forEach(function (inp) {
+        inp.addEventListener('input', function () {
+          var tr = inp.closest('tr');
+          var bonus = Number(String(inp.value).replace(',', '.')) || 0;
+          var fin = Math.max(0, Number(inp.dataset.sum) + bonus);
+          tr.querySelector('[data-final]').textContent = round(fin);
+          if (!MAX) return;
+          var pct = Math.min(100, fin / MAX * 100);
+          tr.querySelector('[data-pct]').textContent = round(pct);
+          var g = SCALE.find(function (s) { return pct >= s[1]; }) || SCALE[SCALE.length - 1];
+          var el = tr.querySelector('[data-letter]');
+          el.textContent = g[0]; el.title = g[2]; el.className = 'grade-letter grade-' + g[0];
+          tr.classList.add('is-changed');
+        });
+      });
+    })();
+  </script>
 <% } %>
 <%- include('../partials/footer') %>

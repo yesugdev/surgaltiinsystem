@@ -1,5 +1,6 @@
 const express = require('express');
-const { Subject, Class, User, Lesson, Submission } = require('../models');
+const { Subject, Class, User, Lesson, Submission, GradeBonus } = require('../models');
+const { GRADE_SCALE, PASS_MIN, letterFor } = require('../grade-scale');
 const { requireRole, flash } = require('../middleware/auth');
 const { clean, isId, toArray, parseInputDate, fmtScore, fmtDate, classNamesOf, relevantClassIds, loadClassesLabel } = require('../helpers');
 const { groupSubjects, selectFilter, countBySubject } = require('../subject-groups');
@@ -217,6 +218,7 @@ router.post('/:id/publish', loadLesson, async (req, res) => {
 
 router.post('/:id/delete', loadLesson, async (req, res) => {
   await removeSubmissions({ lesson: req.lesson._id });
+  await GradeBonus.deleteMany({ lesson: req.lesson._id });
   await files.deleteFiles(req.lesson.attachments.map((a) => a.fileId));
   await Lesson.deleteOne({ _id: req.lesson._id });
   flash(req, 'success', `"${req.lesson.title}" хичээл устгагдлаа.`);
@@ -667,29 +669,100 @@ router.post('/:id/tasks/:tid/submissions/:sid/delete', loadLesson, findTask, loa
 });
 
 // ---------------- Дүнгийн хүснэгт ----------------
+/**
+ * Хичээлийн дүн: даалгавар бүрийн оноо + багшийн нэмэлт оноо → эцсийн оноо, хувь, үсгэн дүн.
+ * Илгээгээгүй = 0; илгээсэн ч дүгнээгүй ажлыг (pending) тоолж анхааруулна.
+ */
 async function buildGradebook(lesson) {
-  const subs = await Submission.find({ lesson: lesson._id }).select('student taskId score maxScore needsReview submittedAt late').lean();
+  const [subs, bonuses] = await Promise.all([
+    Submission.find({ lesson: lesson._id }).select('student taskId score maxScore needsReview submittedAt late').lean(),
+    GradeBonus.find({ lesson: lesson._id }).lean(),
+  ]);
   const students = await lessonStudents(lesson, subs.map((s) => s.student));
   const map = new Map(subs.map((s) => [String(s.student) + ':' + String(s.taskId), s]));
+  const bonusMap = new Map(bonuses.map((b) => [String(b.student), b]));
   const tasks = lesson.tasks.map((t) => ({ _id: t._id, title: t.title, type: t.type, total: t.type === 'quiz' ? t.questions.reduce((s, q) => s + q.points, 0) : t.maxPoints }));
   const maxTotal = tasks.reduce((s, t) => s + t.total, 0);
   const rows = students.map((st) => {
     let sum = 0;
     let done = 0;
+    let pending = 0;
     const cells = tasks.map((t) => {
       const sub = map.get(String(st._id) + ':' + String(t._id)) || null;
+      const status = submissionStatus(t, sub);
       if (sub?.submittedAt) done++;
+      if (status === 'pending') pending++;
       if (sub?.score != null) sum += sub.score;
-      return { task: t, sub, status: submissionStatus(t, sub) };
+      return { task: t, sub, status };
     });
-    return { student: st, cells, sum, done, pct: maxTotal ? (sum / maxTotal) * 100 : null };
+    const b = bonusMap.get(String(st._id));
+    const bonus = b ? b.points : 0;
+    const final = Math.max(0, sum + bonus);
+    const pct = maxTotal ? Math.min(100, (final / maxTotal) * 100) : null;
+    return { student: st, cells, sum, done, pending, bonus, bonusNote: b?.note || '', final, pct, grade: letterFor(pct) };
   });
-  return { tasks, rows, maxTotal };
+  return { tasks, rows, maxTotal, stats: gradeStats(tasks, rows) };
+}
+
+/** Хичээлийн статистик: дундаж, тэнцсэн, дүнгийн тархалт, даалгавар бүрийн дундаж */
+function gradeStats(tasks, rows) {
+  const withPct = rows.filter((r) => r.pct != null);
+  const avg = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+  const dist = GRADE_SCALE.map((g) => ({ ...g, n: withPct.filter((r) => r.grade && r.grade.key === g.key).length }));
+  const taskAvg = tasks.map((t, i) => {
+    const scores = rows.map((r) => r.cells[i]).filter((c) => c.status === 'graded').map((c) => c.sub.score);
+    const a = avg(scores);
+    return { avg: a, pct: a != null && t.total ? (a / t.total) * 100 : null, n: scores.length };
+  });
+  return {
+    count: rows.length,
+    avgPct: avg(withPct.map((r) => r.pct)),
+    avgFinal: avg(rows.map((r) => r.final)),
+    passed: withPct.filter((r) => r.pct >= PASS_MIN).length,
+    maxPct: withPct.length ? Math.max(...withPct.map((r) => r.pct)) : null,
+    minPct: withPct.length ? Math.min(...withPct.map((r) => r.pct)) : null,
+    pending: rows.reduce((n, r) => n + r.pending, 0),
+    bonusCount: rows.filter((r) => r.bonus).length,
+    dist,
+    taskAvg,
+  };
 }
 
 router.get('/:id/grades', loadLesson, async (req, res) => {
   const gb = await buildGradebook(req.lesson);
-  res.render('lessons/grades', { title: 'Дүн · ' + req.lesson.title, lesson: req.lesson, ...gb });
+  res.render('lessons/grades', { title: 'Дүн · ' + req.lesson.title, lesson: req.lesson, ...gb, GRADE_SCALE, PASS_MIN });
+});
+
+// Багшийн нэмэлт оноо: b_<сурагчийн id> = оноо (хоосон/0 = арилгах), n_<id> = тайлбар
+router.post('/:id/grades/bonus', loadLesson, async (req, res) => {
+  const lesson = req.lesson;
+  const students = await lessonStudents(lesson, (await Submission.find({ lesson: lesson._id }).distinct('student')));
+  const maxTotal = lesson.tasks.reduce((s, t) => s + (t.type === 'quiz' ? t.questions.reduce((a, q) => a + q.points, 0) : t.maxPoints), 0);
+  const limit = Math.max(100, maxTotal);
+  let changed = 0;
+  let bad = 0;
+  const ops = [];
+  for (const st of students) {
+    const key = 'b_' + st._id;
+    if (!(key in req.body)) continue;
+    const raw = String(req.body[key] ?? '').trim().replace(',', '.');
+    const note = clean(req.body['n_' + st._id], 200);
+    const filter = { lesson: lesson._id, student: st._id };
+    if (raw === '' || Number(raw) === 0) {
+      ops.push({ deleteOne: { filter } });
+      continue;
+    }
+    const pts = Math.round(Number(raw) * 100) / 100;
+    if (!Number.isFinite(pts) || Math.abs(pts) > limit) { bad++; continue; }
+    ops.push({ updateOne: { filter, update: { $set: { points: pts, note, by: req.user._id } }, upsert: true } });
+  }
+  if (ops.length) {
+    const r = await GradeBonus.bulkWrite(ops, { ordered: false });
+    changed = (r.upsertedCount || 0) + (r.modifiedCount || 0) + (r.deletedCount || 0);
+  }
+  if (bad) flash(req, 'error', `${bad} сурагчийн нэмэлт оноо буруу байна (±${limit} хүртэл тоо оруулна). Бусад нь хадгалагдлаа.`);
+  else flash(req, 'success', changed ? `Нэмэлт оноо хадгалагдлаа (${changed} өөрчлөлт).` : 'Өөрчлөлт алга.');
+  res.redirect(base(lesson) + '/grades');
 });
 
 router.get('/:id/grades.csv', loadLesson, async (req, res) => {
@@ -698,7 +771,7 @@ router.get('/:id/grades.csv', loadLesson, async (req, res) => {
     const s = String(v ?? '');
     return /[",\n;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   };
-  const lines = [['Анги', 'Сурагч', 'Нэвтрэх нэр', ...tasks.map((t) => `${t.title} (${fmtScore(t.total)})`), `Нийт (${fmtScore(maxTotal)})`, 'Хувь']];
+  const lines = [['Анги', 'Сурагч', 'Нэвтрэх нэр', ...tasks.map((t) => `${t.title} (${fmtScore(t.total)})`), `Даалгаврын нийлбэр (${fmtScore(maxTotal)})`, 'Нэмэлт оноо', 'Тайлбар', 'Эцсийн оноо', 'Хувь', 'Дүн']];
   for (const r of rows) {
     lines.push([
       r.student.className,
@@ -706,7 +779,11 @@ router.get('/:id/grades.csv', loadLesson, async (req, res) => {
       r.student.username,
       ...r.cells.map((c) => (c.sub?.score != null ? fmtScore(c.sub.score) : c.status === 'pending' ? 'шалгаагүй' : '')),
       fmtScore(r.sum),
+      r.bonus ? fmtScore(r.bonus) : '',
+      r.bonusNote,
+      fmtScore(r.final),
       r.pct == null ? '' : fmtScore(r.pct),
+      r.grade ? r.grade.key : '',
     ]);
   }
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');

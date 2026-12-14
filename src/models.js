@@ -429,7 +429,21 @@ const profilePhotoSchema = new Schema(
   { timestamps: true }
 );
 
+// Хичээлийн дүнд багшийн өгсөн нэмэлт оноо (сурагч бүрт нэг). Сөрөг байж болно (хасалт).
+const gradeBonusSchema = new Schema(
+  {
+    lesson: { type: Types.ObjectId, ref: 'Lesson', required: true },
+    student: { type: Types.ObjectId, ref: 'User', required: true, index: true },
+    points: { type: Number, required: true },
+    note: { type: String, default: '', trim: true, maxlength: 200 },
+    by: { type: Types.ObjectId, ref: 'User', default: null },
+  },
+  { timestamps: true }
+);
+gradeBonusSchema.index({ lesson: 1, student: 1 }, { unique: true });
+
 module.exports = {
+  GradeBonus: mongoose.model('GradeBonus', gradeBonusSchema),
   ProfilePhoto: mongoose.model('ProfilePhoto', profilePhotoSchema),
   TypingResult: mongoose.model('TypingResult', typingResultSchema),
   CoinGrant: mongoose.model('CoinGrant', coinGrantSchema),
