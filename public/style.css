@@ -1811,3 +1811,11 @@ form.inline { display: inline; }
 .gs-save { position: sticky; left: 0; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 14px 0 6px; }
 .gs-save .grade-letter { min-width: 0; padding: 0 6px; font-size: 0.75rem; margin-left: 4px; }
 @media (max-width: 900px) { .gs-stats { grid-template-columns: repeat(2, 1fr); } .gs-dist { grid-column: 1 / -1; } }
+.gs-exams { margin-bottom: 16px; padding: 12px 16px; }
+.gs-exams summary { cursor: pointer; }
+.gs-exams form { margin-top: 10px; }
+.gs-exam-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; margin: 8px 0 12px; }
+.gs-exam-opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; background: var(--surface); }
+.gs-exam-opt span { display: flex; flex-direction: column; gap: 2px; }
+.gs-exam-opt.is-on, .gs-exam-opt:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); }
+.gradebook .gs-exam-col { background: #faf5ff; }

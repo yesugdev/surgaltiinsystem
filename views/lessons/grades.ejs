@@ -4,13 +4,39 @@
   <div>
     <a href="<%= b %>" class="back">← <%= lesson.title %></a>
     <h1>Дүнгийн хүснэгт</h1>
-    <p class="muted"><%= rows.length %> сурагч · <%= tasks.length %> даалгавар · нийт <%= fmtScore(maxTotal) %> оноо</p>
+    <% const nEx = tasks.filter(function (t) { return t.type === 'exam'; }).length; %><p class="muted"><%= rows.length %> сурагч · <%= tasks.length - nEx %> даалгавар<% if (nEx) { %> · <%= nEx %> шалгалт<% } %> · нийт <%= fmtScore(maxTotal) %> оноо</p>
   </div>
   <a class="btn btn-primary" href="<%= b %>/grades.csv">Excel (CSV) татах</a>
 </div>
 
+<%# ---------- Дүнд тооцох шалгалт ---------- %>
+<details class="card gs-exams" <%= examOptions.some(function (e) { return e.counted; }) ? '' : 'open' %>>
+  <summary><strong>🧾 Дүнд тооцох шалгалт</strong>
+    <span class="muted small">— <%= examOptions.filter(function (e) { return e.counted; }).length %> / <%= examOptions.length %> сонгосон<% const on = examOptions.filter(function (e) { return e.counted; }); if (on.length) { %>: <%= on.map(function (e) { return e.title; }).join(', ') %><% } %></span>
+  </summary>
+  <% if (!examOptions.length) { %>
+    <p class="muted small">Энэ хичээлийн ангид оноогдсон, ижил төрлийн шалгалт алга. Шалгалт үүсгэхдээ энэ ангийг сонгоорой.</p>
+  <% } else { %>
+    <form method="post" action="<%= b %>/grades/exams">
+      <p class="muted small">Сонгосон шалгалтын оноо даалгаврын оноон дээр нэмэгдэж дүнд орно. Сонгоогүй шалгалт дүнд тооцогдохгүй. Шалгалт өгөөгүй сурагчид 0 оноо.</p>
+      <div class="gs-exam-list">
+        <% examOptions.forEach(function (e) { %>
+          <label class="gs-exam-opt <%= e.counted ? 'is-on' : '' %>">
+            <input type="checkbox" name="exam" value="<%= e._id %>" <%= e.counted ? 'checked' : '' %>>
+            <span>
+              <strong><%= e.title %></strong>
+              <span class="muted small"><%= fmtScore(e.maxScore) %> оноо · <%= e.attempts %> өгсөн<% if (e.startAt) { %> · <%= fmtDate(e.startAt) %><% } %><% if (!e.published) { %> · <em>нийтлээгүй</em><% } %></span>
+            </span>
+          </label>
+        <% }) %>
+      </div>
+      <button class="btn btn-primary btn-sm">Хадгалах</button>
+    </form>
+  <% } %>
+</details>
+
 <% if (!tasks.length) { %>
-  <div class="card empty"><p class="muted">Хичээлд даалгавар алга байна.</p></div>
+  <div class="card empty"><p class="muted">Хичээлд даалгавар, дүнд тооцох шалгалт алга байна.</p></div>
 <% } else if (!rows.length) { %>
   <div class="card empty"><p class="muted">Хичээлд оноогдсон ангид сурагч алга байна.</p></div>
 <% } else { %>
@@ -40,7 +66,7 @@
         <tr>
           <th>Сурагч</th>
           <% tasks.forEach(function (t) { %>
-            <th class="num"><a href="<%= b %>/tasks/<%= t._id %>" title="<%= t.title %>"><%= t.type === 'quiz' ? '📝' : '📎' %> <%= t.title.length > 18 ? t.title.slice(0, 17) + '…' : t.title %></a><div class="muted small"><%= fmtScore(t.total) %></div></th>
+            <th class="num <%= t.type === 'exam' ? 'gs-exam-col' : '' %>"><a href="<%= t.type === 'exam' ? '/exams/' + t._id + '/results' : b + '/tasks/' + t._id %>" title="<%= t.type === 'exam' ? 'Шалгалт: ' : '' %><%= t.title %>"><%= t.type === 'exam' ? '🧾' : t.type === 'quiz' ? '📝' : '📎' %> <%= t.title.length > 18 ? t.title.slice(0, 17) + '…' : t.title %></a><div class="muted small"><%= t.type === 'exam' ? 'шалгалт · ' : '' %><%= fmtScore(t.total) %></div></th>
           <% }) %>
           <th class="num">Нийлбэр</th>
           <th class="gs-bonus-h">➕ Нэмэлт оноо<div class="muted small">багш өгнө (хасах бол −)</div></th>
@@ -54,9 +80,9 @@
         <tr>
           <td><a href="/profile/<%= r.student._id %>"><%= r.student.fullName %></a> <div class="muted small"><%= r.student.className %></div></td>
           <% r.cells.forEach(function (c) { %>
-            <td class="num">
+            <td class="num <%= c.task.type === 'exam' ? 'gs-exam-col' : '' %>">
               <% if (c.sub && c.sub.submittedAt) { %>
-                <a href="<%= b %>/tasks/<%= c.task._id %><%= c.task.type === 'quiz' ? '/submissions/' + c.sub._id : '/grade?s=' + c.sub._id %>" class="grade-cell grade-<%= c.status %>">
+                <a href="<%= c.task.type === 'exam' ? '/exams/' + c.task._id + '/attempts/' + c.sub._id : b + '/tasks/' + c.task._id + (c.task.type === 'quiz' ? '/submissions/' + c.sub._id : '/grade?s=' + c.sub._id) %>" class="grade-cell grade-<%= c.status %>">
                   <%= c.status === 'graded' ? fmtScore(c.sub.score) : '?' %>
                 </a>
               <% } else { %><span class="muted">—</span><% } %>
@@ -87,7 +113,7 @@
     </table>
     <div class="gs-save">
       <button class="btn btn-primary">💾 Нэмэлт оноо хадгалах</button>
-      <span class="muted small">Дүн автоматаар бодогдоно: (даалгаврын нийлбэр + нэмэлт оноо) ÷ <%= fmtScore(maxTotal) %> · 100%-иас хэтрэхгүй.
+      <span class="muted small">Дүн автоматаар бодогдоно: (даалгавар, сонгосон шалгалтын нийлбэр + нэмэлт оноо) ÷ <%= fmtScore(maxTotal) %> · 100%-иас хэтрэхгүй.
         <% GRADE_SCALE.forEach(function (g) { %><span class="grade-letter grade-<%= g.key %>"><%= g.key %></span> <%= g.min %>%+ <% }) %>
       </span>
     </div>

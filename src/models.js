@@ -178,6 +178,8 @@ const lessonSchema = new Schema(
     contentFormat: { type: String, enum: ['rich', 'markdown', 'latex'], default: 'rich' },
     attachments: { type: [fileRefSchema], default: [] },
     tasks: { type: [taskSchema], default: [] },
+    // Хичээлийн дүнд тооцох шалгалтууд (багш сонгоно; сонгоогүй шалгалт дүнд орохгүй)
+    gradeExams: { type: [{ type: Types.ObjectId, ref: 'Exam' }], default: [] },
   },
   { timestamps: true }
 );
